@@ -18,6 +18,7 @@
 | Storage endpoint unreachable | Check authenticated public versus private networking. GitHub-hosted runner cannot reach a private endpoint without a network path. |
 | API says ingestion denied | Confirm gallery identity and Microsoft-documented Storage Blob Data Contributor assignment on the dedicated staging account. Check network policy and region support. |
 | Existing version conflicts | Inspect immutable record, receipt, source commit, expected commands and actual hash. Never overwrite/adopt an unknown version. Publish a new gallery version. |
+| Application definition exists but no version was created | Check the definition's Windows OS type and catalog ownership tags. The Compute API can omit `provisioningState` for definitions; the publisher still requires successful provisioning and completed replication for the version. An owned, matching definition is reused. |
 | Rerun after docs-only commit conflicts | Rerun the **original workflow run at the original commit**. Manual dispatch at a later commit is different provenance even if payload bytes are unchanged. |
 | Publication/replication Failed | Inspect Azure version's provisioning/replication details. No receipt is issued. Preserve evidence; correct the underlying issue and use a new version if content changes. |
 | Replication remains pending | The workflow fails on timeout, not succeeds prematurely. Azure replication can exceed demo timing. Show a previously completed release while the real operation continues. |

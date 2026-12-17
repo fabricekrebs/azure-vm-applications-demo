@@ -41,8 +41,8 @@ class FakeAzure:
         self.puts.append(resource_id)
         result = copy.deepcopy(body)
         result["id"] = resource_id
-        result["properties"]["provisioningState"] = "Succeeded"
         if "/versions/" in resource_id:
+            result["properties"]["provisioningState"] = "Succeeded"
             result["properties"]["replicationStatus"] = {
                 "aggregatedState": self.replication,
                 "summary": [{"region": "Switzerland North", "state": self.replication}],
@@ -75,6 +75,27 @@ def test_publication_idempotency(release, tmp_path):
     assert first["alreadyPublished"] is False
     assert second["alreadyPublished"] is True
     assert len(azure.puts) == puts
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_wrong_definition_blocks_publication_before_staging(release, tmp_path, existing):
+    class WrongDefinitionAzure(FakeAzure):
+        def put(self, resource_id, body):
+            super().put(resource_id, body)
+            self.resources[resource_id]["properties"]["supportedOSType"] = "Linux"
+
+        def stage(self, *args):
+            pytest.fail("Conflicting definition must be rejected before staging")
+
+    app, record = release
+    azure = WrongDefinitionAzure()
+    if existing:
+        azure.put(f"{GALLERY}/applications/GoogleChrome", {
+            "properties": {"supportedOSType": "Windows"},
+            "tags": {"managed-by": "github", "source-repository": record["repository"], "application-id": app["id"]},
+        })
+    with pytest.raises(CatalogError, match="definition conflicts with approved identity"):
+        publish(azure, app, record, tmp_path / "unused.zip", GALLERY, "switzerlandnorth")
 
 
 def test_azure_publication_failure(release, tmp_path):

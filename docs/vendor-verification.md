@@ -10,11 +10,11 @@ review and do not prove a successful installation.
 - [Google deployment guidance](https://support.google.com/chrome/a/answer/7650247)
 - Official x64 MSI:
   `https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi`
-- Downloaded MSI ProductVersion: `159.0.8154.108`.
-- ProductCode: `{D7C86562-D333-35A5-B80B-EA069CA90851}`.
+- Downloaded MSI ProductVersion: `159.0.8154.113`.
+- ProductCode: `{3BB9EA8C-8ED1-32BE-B987-81824D84FA03}`.
 - Authenticode: Valid, signer `Google LLC`.
-- SHA256: `d5659ce5fff6c59a2a74a5e7c3c8ae5d0d353a1fb8700240b9a01090ba17e701`.
-- Gallery release mapping: `159.8154.108`; vendor version is separately preserved.
+- SHA256: `530d3deb436dda7d8f83c03a86043b31023d1dff9f853000916467630a3fe6b9`.
+- Gallery release mapping: `159.8154.113`; vendor version is separately preserved.
 
 The Google URL is rolling, not an immutable version archive. Every build checks
 both its approved hash and MSI identity. If it changes, publication **fails**;
