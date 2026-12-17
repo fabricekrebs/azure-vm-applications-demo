@@ -1,0 +1,66 @@
+name: Validate applications
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: Validate catalog
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Check repository hygiene
+        run: python scripts\check-repository.py
+      - name: Identify changed applications
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python scripts\detect-changes.py --base $env:BASE_SHA --head $env:HEAD_SHA
+      - name: Validate schemas, sources and immutable version increments
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python scripts\validate-manifest.py --base $env:BASE_SHA
+      - name: Parse PowerShell with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failures = @()
+          Get-ChildItem applications,scripts -Recurse -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
+            $failures += $errors
+          }
+          if ($failures.Count) { $failures | Format-List; throw 'PowerShell syntax check failed' }
+      - run: python -m pytest -q
+      - name: Terraform static checks (no Azure credentials)
+        shell: pwsh
+        run: |
+          terraform -chdir=infrastructure fmt -check -recursive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          terraform -chdir=infrastructure init -backend=false -input=false -lockfile=readonly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          terraform -chdir=infrastructure validate -no-color
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Validation summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          "## Catalog validation: $env:STATUS`n`nSchema, approved sources, versioning, PowerShell syntax, unit tests and Terraform static checks. No Azure publication or guest installation is performed." >> $env:GITHUB_STEP_SUMMARY

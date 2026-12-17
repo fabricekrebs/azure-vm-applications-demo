@@ -1,0 +1,56 @@
+name: Terraform apply
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type APPLY to authorize infrastructure creation/changes and Azure role assignments
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'APPLY'
+    runs-on: ubuntu-24.04
+    environment: terraform-apply
+    timeout-minutes: 60
+    concurrency:
+      group: terraform-foundation
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.TERRAFORM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_github_oidc_subject_prefix: ${{ vars.OIDC_SUBJECT_PREFIX }}
+      TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+      TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+      TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+      TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
+      TF_INPUT: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.TERRAFORM_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: python scripts/configure-backend.py
+      - run: terraform -chdir=infrastructure init -input=false -lockfile=readonly
+      - run: terraform -chdir=infrastructure fmt -check -recursive
+      - run: terraform -chdir=infrastructure validate
+      - run: terraform -chdir=infrastructure plan -input=false -lock-timeout=5m -out=approved.tfplan
+      - run: terraform -chdir=infrastructure apply -input=false approved.tfplan
+      - run: terraform -chdir=infrastructure output -json github_variables
+      - run: echo 'Foundation applied by explicit dispatch. Application versions are managed only by the publication workflow.' >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approved Windows VM application",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "application"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "displayName", "publisher", "description", "osType", "architecture", "version", "productVersion", "installer", "commands", "azure", "metadata"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$"},
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 128},
+        "publisher": {"type": "string", "minLength": 1, "maxLength": 128},
+        "description": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "osType": {"const": "Windows"},
+        "architecture": {"const": "x64"},
+        "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+        "productVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?$"},
+        "installer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "sourceUrl", "sha256", "fileName"],
+          "properties": {
+            "type": {"enum": ["msi", "ssms-layout"]},
+            "sourceUrl": {"type": "string", "format": "uri", "pattern": "^https://"},
+            "sha256": {"$ref": "#/$defs/digest"},
+            "fileName": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(msi|exe)$"},
+            "layoutSha256": {
+              "anyOf": [
+                {"$ref": "#/$defs/digest"},
+                {"const": "REPLACE_WITH_APPROVED_LAYOUT_SHA256"}
+              ]
+            },
+            "productCode": {"type": "string", "pattern": "^\\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\\}$"}
+          },
+          "allOf": [
+            {"if": {"properties": {"type": {"const": "msi"}}}, "then": {"required": ["productCode"]}},
+            {"if": {"properties": {"type": {"const": "ssms-layout"}}}, "then": {"required": ["layoutSha256"]}}
+          ]
+        },
+        "commands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["install", "uninstall", "detect"],
+          "properties": {
+            "install": {"const": "install.ps1"},
+            "uninstall": {"const": "uninstall.ps1"},
+            "detect": {"const": "detect.ps1"}
+          }
+        },
+        "azure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["applicationName", "targetRegions", "excludeFromLatest"],
+          "properties": {
+            "applicationName": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]{2,63}$"},
+            "targetRegions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9]+$"}},
+            "excludeFromLatest": {"type": "boolean"}
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["owner", "environment", "deploymentMethod"],
+          "properties": {
+            "owner": {"type": "string", "minLength": 1},
+            "environment": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+            "deploymentMethod": {"const": "Azure VM Applications"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {"digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}
