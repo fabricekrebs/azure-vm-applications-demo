@@ -20,8 +20,8 @@ commit, an Actions run, a verified ZIP digest and a gallery version.
 
 | Area | Status |
 |---|---|
-| Chrome Enterprise x64 | Official MSI downloaded; signature, ProductVersion `159.0.8154.108`, ProductCode and SHA256 verified on 2026-12-17. Gallery version is `159.8154.108`. |
-| SSMS x64 | Current official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Recheck support policy before later use. |
+| Chrome Enterprise x64 | Official MSI downloaded; signature, ProductVersion `159.0.8154.113`, ProductCode and SHA256 verified on 2026-12-17. Gallery version is `159.8154.113`. |
+| SSMS x64 | Official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Gallery version `22.13.3` includes the shared publisher correction without changing the vendor release. |
 | SSMS offline layout | An operator supplied a layout digest and strict manifest validation passes. Reproduction of the complete layout by the release runner has not been verified. |
 | Local checks | Python tests, real Chrome ZIP integrity, PowerShell syntax, workflow lint and Terraform static validation are recorded in [validation](docs/validation.md). |
 | Azure infrastructure/publication/replication | Foundation deployed in Sweden Central. Application publication and replication have not been executed. |
@@ -163,8 +163,8 @@ schemaVersion: "1.0"
 application:
   # See applications/chrome/application.yaml for the full, schema-validated definition.
   id: google-chrome
-  version: "159.8154.108"       # Three gallery integers, each <= 2147483647.
-  productVersion: "159.0.8154.108" # Vendor identity, checked from the real installer.
+  version: "159.8154.113"       # Three gallery integers, each <= 2147483647.
+  productVersion: "159.0.8154.113" # Vendor identity, checked from the real installer.
 ```
 
 Both full manifests include installer source and SHA256, reviewed PowerShell

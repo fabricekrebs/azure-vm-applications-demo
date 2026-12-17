@@ -232,31 +232,32 @@ def publish(azure, app, record, package, gallery_id, location, *, timeout=7200):
             raise CatalogError("Immutable publication record conflicts; use a new version")
         if existing and previous is None:
             raise CatalogError("Existing version has no trusted publication record; refusing adoption/overwrite")
+        definition_tags = {
+            "managed-by": "github", "source-repository": record["repository"], "application-id": app["id"],
+        }
         definition = azure.get(definition_id)
-        if definition:
-            if (definition["properties"]["supportedOSType"] != "Windows" or
-                    definition.get("tags", {}).get("source-repository") != record["repository"] or
-                    definition.get("tags", {}).get("application-id") != app["id"]):
-                raise CatalogError("Gallery application definition conflicts with approved identity")
-        else:
+        if definition is None:
             if existing:
                 raise CatalogError("Version exists without an application definition")
             azure.put(definition_id, {
                 "location": location,
-                "tags": {"managed-by": "github", "source-repository": record["repository"], "application-id": app["id"]},
+                "tags": definition_tags,
                 "properties": {"supportedOSType": "Windows", "description": app["description"]},
             })
             deadline = time.monotonic() + 300
-            while True:
-                definition = azure.get(definition_id)
-                state = (definition or {}).get("properties", {}).get("provisioningState")
-                if state == "Failed":
-                    raise AzureError("Application definition creation failed")
-                if definition and state == "Succeeded":
-                    break
+            definition = azure.get(definition_id)
+            while definition is None:
                 if time.monotonic() >= deadline:
-                    raise AzureError("Application definition did not complete")
+                    raise AzureError("Application definition did not become readable after creation")
                 time.sleep(10)
+                definition = azure.get(definition_id)
+        # Gallery application definitions can omit provisioningState, unlike versions.
+        properties = definition.get("properties", {})
+        if "provisioningState" in properties and properties["provisioningState"] != "Succeeded":
+            raise AzureError(f"Application definition is not ready: {properties['provisioningState']}")
+        if (properties.get("supportedOSType") != "Windows" or
+                any(definition.get("tags", {}).get(k) != v for k, v in definition_tags.items())):
+            raise CatalogError("Gallery application definition conflicts with approved identity")
         blob_url = azure.stage(blob_name, package, record["packageSha256"], record["repository"])
         expected = version_body(app, record, blob_url, location)
         azure.immutable_record(record_name, identity)

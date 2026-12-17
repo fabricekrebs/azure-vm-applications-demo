@@ -32,7 +32,7 @@ plan; narrow the inventory manually in that case.
 Use the **actual** manifest/published version, not an illustrative number:
 
 ```powershell
-$version = '159.8154.108' # Replace if the approved release changed.
+$version = '159.8154.113' # Replace if the approved release changed.
 $versionId = "$galleryId/applications/GoogleChrome/versions/$version"
 .\.venv\Scripts\python.exe scripts\cleanup.py --gallery-id $galleryId --storage-account $account --container vm-app-packages --repository $repo --application-name GoogleChrome --version $version --staging --dry-run
 ```
