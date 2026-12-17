@@ -1,0 +1,35 @@
+name: Verify publication access
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.WINDOWS_PACKAGING_RUNNER || 'windows-2025' }}
+    timeout-minutes: 10
+    environment: publication
+    permissions:
+      id-token: write
+    env:
+      AZURE_CORE_OUTPUT: none
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      GALLERY: ${{ vars.AZURE_GALLERY }}
+      STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+      CONTAINER: ${{ vars.AZURE_CONTAINER }}
+      SUBSCRIPTION: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Verify gallery and staging reads
+        shell: pwsh
+        run: |
+          az sig show --subscription $env:SUBSCRIPTION --resource-group $env:RESOURCE_GROUP --gallery-name $env:GALLERY --only-show-errors --output none
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          az storage blob list --subscription $env:SUBSCRIPTION --account-name $env:STORAGE_ACCOUNT --container-name $env:CONTAINER --auth-mode login --num-results 1 --only-show-errors --output none
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'Publisher OIDC login, gallery read and authenticated staging list succeeded. No Azure resources were changed.' >> $env:GITHUB_STEP_SUMMARY

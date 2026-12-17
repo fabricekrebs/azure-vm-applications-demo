@@ -1,0 +1,8 @@
+# Replace/add a real customer team with write permission when importing this demo.
+# This named account exists in the source repository; it cannot approve its own PR.
+* @fabricekrebs
+/applications/ @fabricekrebs
+/scripts/ @fabricekrebs
+/schemas/ @fabricekrebs
+/infrastructure/ @fabricekrebs
+/.github/ @fabricekrebs

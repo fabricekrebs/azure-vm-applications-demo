@@ -1,0 +1,56 @@
+# Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| SSMS `unresolved configuration placeholder` | Acquire/review the full offline layout; replace `layoutSha256`; increment gallery version if the prior definition is already on the base branch. Never use placeholder inspection in publication. |
+| Chrome SHA256 mismatch | Google's rolling endpoint changed. Stop; inspect the new signed MSI and approve a new release. Do not substitute "latest" under the approved old version. Use a prepublished gallery release for the demo fallback. |
+| SSMS bootstrapper/version changed | The selected fixed bootstrapper/layout has serviced or retired. Review vendor release history, signature, support policy and a fresh complete inventory; approve a new package version. |
+| SSMS layout inventory differs | Compare both inventory JSONs. Check catalog version, generated Response.json paths and vendor servicing. Do not ignore unknown files or autoaccept the new digest. |
+| SSMS layout exceeds disk/time | Use a trusted Windows runner with at least 60 GB free disk or more based on measured release size; set `WINDOWS_PACKAGING_RUNNER`. Prepublish before the demo. |
+| SSMS layout path is too long | Use a fresh short `$env:TEMP` or `$env:RUNNER_TEMP` path, under 80 characters. Do not put the layout under a long checkout/worktree path. |
+| Packaging says release inputs differ from HEAD | Commit the approved application/shared source changes. The builder cannot attest uncommitted content to a commit. CRLF/LF differences alone are normalized. |
+| `Validate catalog` remains required/pending | Ensure the workflow/job name is exact and Actions is enabled. Required integration is GitHub Actions. A branch ruleset file alone does not create checks. |
+| Ruleset API 403/422 | Inspect admin/token permission, plan/visibility and error details. Do not bypass the PR gate or imply controls exist. Import into a supported repo if needed. |
+| Author cannot approve | Expected. Use a second authorized reviewer or a separately preapproved PR. CODEOWNERS are not exempt from self-review restrictions. |
+| Publication workflow skipped | `PUBLICATION_ENABLED` is unset/false, ref is not main, or no application/shared release inputs changed. Manual dispatch is supported for a first release on main. |
+| OIDC `AADSTS70021` / no matching federation | Compare exact issuer, audience and subject. This repository uses immutable owner/repository IDs in its prefix; environment subject and environment branch controls must both match. |
+| ARM/Storage 403 | Confirm publisher role scopes and ingestion identity attachment/role, then allow RBAC propagation. Do not enable keys or anonymous blobs. Provisioning/cleanup roles differ from publication roles. |
+| Storage endpoint unreachable | Check authenticated public versus private networking. GitHub-hosted runner cannot reach a private endpoint without a network path. |
+| API says ingestion denied | Confirm gallery identity and Microsoft-documented Storage Blob Data Contributor assignment on the dedicated staging account. Check network policy and region support. |
+| Existing version conflicts | Inspect immutable record, receipt, source commit, expected commands and actual hash. Never overwrite/adopt an unknown version. Publish a new gallery version. |
+| Rerun after docs-only commit conflicts | Rerun the **original workflow run at the original commit**. Manual dispatch at a later commit is different provenance even if payload bytes are unchanged. |
+| Publication/replication Failed | Inspect Azure version's provisioning/replication details. No receipt is issued. Preserve evidence; correct the underlying issue and use a new version if content changes. |
+| Replication remains pending | The workflow fails on timeout, not succeeds prematurely. Azure replication can exceed demo timing. Show a previously completed release while the real operation continues. |
+| Timeout after PUT | State is uncertain. Inspect existing version and immutable intent; do not issue a blind overwrite or delete the record. The same-commit rerun safely resumes once the lease is released. |
+| Terraform would destroy gallery | `prevent_destroy` deliberately blocks it. Confirm the plan is not changing names/scopes accidentally. Never remove the guard just to make a normal apply pass. |
+| Terraform state container 403 | Bootstrap state RBAC separately. Use Entra backend auth. Never put state keys/secrets into workflow YAML. |
+| SSMS prerequisite missing | Preinstall independently approved VC++ x86/x64, .NET and certificates. The VM package is not allowed to fetch prerequisites. |
+| SSMS cached layout modified/incomplete | Inspect protected ProgramData logs and current installer processes. Remove only that explicitly identified release's cache after investigation, then retry. Do not delete shared VS caches. |
+| Installer failed/timed out | Read MSI log or SSMS `dd_*` logs under `%ProgramData%\VmAppCatalog\<id>\<version>`. Inspect child processes before retry. Failure is not translated into success. |
+| Reboot required | Inspect `reboot-required.txt`; schedule a controlled reboot, then run detection. The action does not reboot the VM or silently prove post-reboot success. |
+| Uninstall refuses another version | Safety feature. A newer/auto-updated/unrelated installation needs its own retirement procedure; do not broaden matching or use global cleanup tools. |
+
+## Recover an interrupted publication lease
+
+Do this only after confirming that no workflow/operator is still publishing the
+same application. Canceling a workflow can leave an indefinite lease, deliberately
+preventing a second publisher from racing an uncertain release.
+
+```powershell
+az storage blob show --account-name YOUR_ACCOUNT --container-name vm-app-packages --name 'locks/GoogleChrome.lock' --auth-mode login
+# Inspect workflow state, Azure version and immutable record FIRST.
+# Explicit operator recovery:
+az storage blob lease break --account-name YOUR_ACCOUNT --container-name vm-app-packages --blob-name 'locks/GoogleChrome.lock' --auth-mode login
+```
+
+Rerun the original same-commit workflow. Do not delete immutable intent/receipt
+records. A failed Azure version is not silently overwritten by retries; inspect and
+retire it explicitly, or publish a new approved version.
+
+## Guest extension evidence
+
+Azure VM Application manager stdout/stderr can be inspected through VM Run Command
+or its extension logs under
+`C:\Packages\Plugins\Microsoft.CPlat.Core.VMApplicationManagerWindows\`.
+This is a future deployment diagnostic step, not an automatically provisioned VM.
+See [Microsoft's publication/execution guidance](https://learn.microsoft.com/azure/virtual-machines/vm-applications-how-to).

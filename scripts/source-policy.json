@@ -1,0 +1,15 @@
+{
+  "chrome": {
+    "installerTypes": ["msi"],
+    "sources": [{"host": "dl.google.com", "pathPrefix": "/dl/chrome/install/"}],
+    "signer": "Google LLC"
+  },
+  "ssms": {
+    "installerTypes": ["ssms-layout"],
+    "sources": [
+      {"host": "download.visualstudio.microsoft.com", "pathPrefix": "/download/pr/"},
+      {"host": "download.microsoft.com", "pathPrefix": "/download/"}
+    ],
+    "signer": "Microsoft Corporation"
+  }
+}

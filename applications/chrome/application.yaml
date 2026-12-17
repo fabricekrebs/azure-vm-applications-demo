@@ -1,0 +1,30 @@
+schemaVersion: "1.0"
+application:
+  id: google-chrome
+  displayName: Google Chrome Enterprise
+  publisher: Google
+  description: Google Chrome Enterprise, machine-wide Windows x64 MSI
+  osType: Windows
+  architecture: x64
+  # Gallery releases are three integers; productVersion preserves all vendor components.
+  version: "159.8154.108"
+  productVersion: "159.0.8154.108"
+  installer:
+    type: msi
+    # Google serves a rolling URL. The approved hash and MSI identity gate every build.
+    sourceUrl: https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi
+    sha256: d5659ce5fff6c59a2a74a5e7c3c8ae5d0d353a1fb8700240b9a01090ba17e701
+    fileName: chrome-enterprise.msi
+    productCode: "{D7C86562-D333-35A5-B80B-EA069CA90851}"
+  commands:
+    install: install.ps1
+    uninstall: uninstall.ps1
+    detect: detect.ps1
+  azure:
+    applicationName: GoogleChrome
+    targetRegions: [swedencentral]
+    excludeFromLatest: false
+  metadata:
+    owner: Infrastructure Team
+    environment: demo
+    deploymentMethod: Azure VM Applications

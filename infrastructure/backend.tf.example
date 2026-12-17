@@ -1,0 +1,12 @@
+# Copy to backend.tf. Bootstrap this SEPARATE state store before terraform init.
+# Its container must already exist, with Storage Blob Data Contributor for the operator.
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "REPLACE_WITH_STATE_RESOURCE_GROUP"
+    storage_account_name = "REPLACE_WITH_STATE_ACCOUNT"
+    container_name       = "tfstate"
+    key                  = "vmapps-demo.tfstate"
+    use_azuread_auth     = true
+    # Set ARM_USE_OIDC=true in GitHub Actions; local CLI uses az login.
+  }
+}
