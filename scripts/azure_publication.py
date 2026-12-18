@@ -121,7 +121,7 @@ def region_key(value):
     return value.replace(" ", "").lower()
 
 
-def manage_actions():
+def manage_actions(commands):
     def command(script):
         # Windows VM Apps executes through cmd.exe. Explicit PowerShell invocation is required.
         action = (
@@ -133,8 +133,9 @@ def manage_actions():
             "exit $code"
         )
         return 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + action + '"'
-    return {"install": command("install.ps1"), "update": command("install.ps1"),
-            "remove": command("uninstall.ps1")}
+    return {"install": command(commands["install"]),
+            "update": command(commands.get("upgrade", commands["install"])),
+            "remove": command(commands["uninstall"])}
 
 
 def version_body(app, record, blob_url, location):
@@ -147,7 +148,7 @@ def version_body(app, record, blob_url, location):
             "package-sha256": record["packageSha256"],
         },
         "properties": {"publishingProfile": {
-            "source": {"mediaLink": blob_url}, "manageActions": manage_actions(),
+            "source": {"mediaLink": blob_url}, "manageActions": manage_actions(app["commands"]),
             "settings": {"packageFileName": "application.zip"},
             "excludeFromLatest": app["azure"]["excludeFromLatest"],
             "replicaCount": 1, "storageAccountType": "Standard_LRS", "replicationMode": "Full",

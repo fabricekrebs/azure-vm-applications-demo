@@ -24,6 +24,7 @@ commit, an Actions run, a verified ZIP digest and a gallery version.
 | SSMS x64 | Official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Gallery version `22.13.4` targets the core editor without changing the vendor release. |
 | SSMS offline layout | Both the all-components and core-only combined ZIPs exceeded Azure's 2 GiB gallery limit. The gallery package is now a wrapper; a dedicated private Blob container retains the complete approved layout for VM managed-identity downloads. |
 | WinSCP and PuTTY | Historical demo definitions for WinSCP `6.7` (32-bit MSI on x64 Windows) and PuTTY `0.83` (x64 MSI), two stable releases behind as of 2026-12-18. Both lack later security fixes and are excluded from Azure's `latest` selection. Use only on isolated demo VMs with no production credentials or data. |
+| Dedicated Azure update | Gallery revisions Chrome `159.8154.115`, SSMS `22.13.5`, WinSCP `6.7.1001`, and PuTTY `0.83.1001` add a dedicated update command without changing any vendor installer. |
 | Local checks | Python tests, real Chrome ZIP integrity, PowerShell syntax, workflow lint and Terraform static validation are recorded in [validation](docs/validation.md). |
 
 | Azure infrastructure/publication/replication | Foundation deployed in Sweden Central. Application publication and replication have not been executed. |
@@ -165,7 +166,7 @@ schemaVersion: "1.0"
 application:
   # See applications/chrome/application.yaml for the full, schema-validated definition.
   id: google-chrome
-  version: "159.8154.114"       # Three gallery integers, each <= 2147483647.
+  version: "159.8154.115"       # Three gallery integers, each <= 2147483647.
   productVersion: "159.0.8154.113" # Vendor identity, checked from the real installer.
 ```
 
@@ -195,10 +196,12 @@ previous publication. A packaging revision does not imply a new vendor version.
 5. Inspect the resource ID/digest/commit in the job summary and preserved JSON
    provenance. A failed matrix entry stays failed independently of other entries.
 
-The gallery ZIP contains `install.ps1`, `uninstall.ps1`, `detect.ps1`,
-`guest-common.ps1`, and `package-manifest.json`. Chrome includes its installer
-in the ZIP. SSMS stores its installer and complete layout in a separate private
-ZIP referenced by the gallery wrapper.
+The gallery ZIP contains `install.ps1`, `upgrade.ps1`, `uninstall.ps1`,
+`detect.ps1`, `guest-common.ps1`, and `package-manifest.json`. Azure maps its
+update action to `upgrade.ps1`, which uses the packaged installer and preserves
+the app's version checks, exit codes, and reboot handling. SSMS keeps its
+installer and complete layout in a separate private ZIP referenced by the
+gallery wrapper; the MSI packages include their installers.
 A ZIP cannot contain its own final SHA256 without a circular
 definition: the final digest, commit, run ID and timestamp live in the separate
 `.provenance.json` build manifest. No timestamps or run IDs are embedded in the ZIP.
@@ -231,10 +234,10 @@ anonymous container. Gallery artifacts remain deployable after staging cleanup.
     terraform-plan.yml
     terraform-apply.yml
 applications/
-  chrome/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
-  ssms/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
-  winscp/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
-  putty/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
+  chrome/{application.yaml,install.ps1,upgrade.ps1,uninstall.ps1,detect.ps1}
+  ssms/{application.yaml,install.ps1,upgrade.ps1,uninstall.ps1,detect.ps1}
+  winscp/{application.yaml,install.ps1,upgrade.ps1,uninstall.ps1,detect.ps1}
+  putty/{application.yaml,install.ps1,upgrade.ps1,uninstall.ps1,detect.ps1}
 infrastructure/
   {main,providers,variables,outputs,versions}.tf
   .terraform.lock.hcl
