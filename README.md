@@ -20,9 +20,9 @@ commit, an Actions run, a verified ZIP digest and a gallery version.
 
 | Area | Status |
 |---|---|
-| Chrome Enterprise x64 | Official MSI downloaded; signature, ProductVersion `159.0.8154.113`, ProductCode and SHA256 verified on 2026-12-17. Gallery version is `159.8154.113`. |
-| SSMS x64 | Official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Gallery version `22.13.3` includes the shared publisher correction without changing the vendor release. |
-| SSMS offline layout | An operator supplied a layout digest and strict manifest validation passes. Reproduction of the complete layout by the release runner has not been verified. |
+| Chrome Enterprise x64 | Official MSI signature, ProductVersion `159.0.8154.113`, ProductCode and SHA256 reverified on 2026-12-18. Gallery version `159.8154.114` is a packaging revision of this same installer; `159.8154.113` remains available. |
+| SSMS x64 | Official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Gallery version `22.13.4` targets the core editor without changing the vendor release. |
+| SSMS offline layout | Both the all-components and core-only combined ZIPs exceeded Azure's 2 GiB gallery limit. The gallery package is now a wrapper; a dedicated private Blob container retains the complete approved layout for VM managed-identity downloads. |
 | Local checks | Python tests, real Chrome ZIP integrity, PowerShell syntax, workflow lint and Terraform static validation are recorded in [validation](docs/validation.md). |
 | Azure infrastructure/publication/replication | Foundation deployed in Sweden Central. Application publication and replication have not been executed. |
 | Windows install/update/remove | **Not executed.** Requires disposable supported Windows test VMs, offline prerequisites and an authorized smoke test. |
@@ -163,7 +163,7 @@ schemaVersion: "1.0"
 application:
   # See applications/chrome/application.yaml for the full, schema-validated definition.
   id: google-chrome
-  version: "159.8154.113"       # Three gallery integers, each <= 2147483647.
+  version: "159.8154.114"       # Three gallery integers, each <= 2147483647.
   productVersion: "159.0.8154.113" # Vendor identity, checked from the real installer.
 ```
 
@@ -192,9 +192,11 @@ claiming a new vendor product. Do not mutate a previously published version.
 5. Inspect the resource ID/digest/commit in the job summary and preserved JSON
    provenance. A failed matrix entry stays failed independently of other entries.
 
-The package contains the installer, `install.ps1`, `uninstall.ps1`, `detect.ps1`,
-`guest-common.ps1`, and `package-manifest.json`; SSMS additionally contains its
-complete `layout/`. A ZIP cannot contain its own final SHA256 without a circular
+The gallery ZIP contains `install.ps1`, `uninstall.ps1`, `detect.ps1`,
+`guest-common.ps1`, and `package-manifest.json`. Chrome includes its installer
+in the ZIP. SSMS stores its installer and complete layout in a separate private
+ZIP referenced by the gallery wrapper.
+A ZIP cannot contain its own final SHA256 without a circular
 definition: the final digest, commit, run ID and timestamp live in the separate
 `.provenance.json` build manifest. No timestamps or run IDs are embedded in the ZIP.
 

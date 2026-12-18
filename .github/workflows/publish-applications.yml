@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   changes:
-    if: github.ref == 'refs/heads/main' && vars.PUBLICATION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.PUBLICATION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || vars.PUBLICATION_ON_PUSH != 'false')
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
@@ -69,6 +69,8 @@ jobs:
       GALLERY: ${{ vars.AZURE_GALLERY }}
       STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
       CONTAINER: ${{ vars.AZURE_CONTAINER }}
+      AZURE_LAYOUT_CONTAINER: ${{ vars.AZURE_LAYOUT_CONTAINER }}
+      AZURE_LAYOUT_CONTAINER_URL: ${{ vars.AZURE_LAYOUT_CONTAINER_URL }}
       LOCATION: ${{ vars.AZURE_LOCATION }}
       BASE_SHA: ${{ github.event.before }}
     steps:

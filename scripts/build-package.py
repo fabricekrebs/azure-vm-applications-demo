@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--downloads", type=Path, default=ROOT / "downloads")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--layout", type=Path)
+    parser.add_argument("--layout-container-url", default=os.getenv("AZURE_LAYOUT_CONTAINER_URL"))
     args = parser.parse_args()
     validate_catalog(selected=[args.application])
     manifest = load_manifest(args.application)
@@ -39,7 +40,8 @@ def main():
             module.prepare(installer, layout, app)
         archive, record = create_package(args.application, installer, args.output, manifest, commit,
                                          os.getenv("GITHUB_RUN_ID", "local"),
-                                         os.getenv("GITHUB_REPOSITORY", "local"), layout=layout)
+                                         os.getenv("GITHUB_REPOSITORY", "local"), layout=layout,
+                                         layout_container_url=args.layout_container_url)
     print(json.dumps({"package": str(archive), "provenance": str(record)}))
 
 

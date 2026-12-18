@@ -18,11 +18,12 @@ $layout = Join-Path $env:TEMP ('ssms-' + [guid]::NewGuid().ToString('N').Substri
 ```
 
 Follow [vendor verification](vendor-verification.md) to review the resulting SSMS
-inventory and approve `layoutSha256` through a PR. The full layout is intentionally
-not downloaded during repository authoring. Acquire on an isolated Windows
-builder with at least 60 GB free disk; repeat on another clean builder before
-approval. Set a larger trusted Windows runner via `WINDOWS_PACKAGING_RUNNER` if
-the hosted runner cannot hold the full layout plus ZIP.
+core editor inventory and approve `layoutSha256` through a PR. Acquire on an
+isolated Windows builder with at least 60 GB free disk; repeat on another clean
+builder before approval. Confirm the gallery wrapper ZIP fits the 2 GiB gallery
+limit and test installation without Microsoft package-server access. The full
+verified layout is a separate ZIP stored in the dedicated private layout
+container, not sent to the gallery.
 
 Refresh Chrome through a reviewed release if its rolling URL no longer matches.
 Then run strict validation with **no** placeholder override:
@@ -183,7 +184,8 @@ gh variable set OIDC_SUBJECT_PREFIX --repo $repo --body $prefix
 gh variable set PUBLICATION_ENABLED --repo $repo --body 'false'
 ```
 
-The output includes `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+The output includes `AZURE_LAYOUT_CONTAINER` and `AZURE_LAYOUT_CONTAINER_URL`
+for SSMS, along with `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
 `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_GALLERY`,
 `AZURE_STORAGE_ACCOUNT`, `AZURE_CONTAINER`, `AZURE_LOCATION`, and the ingestion
 identity ID. These are configuration identifiers, not credentials.
@@ -263,6 +265,9 @@ gh workflow run publish-applications.yml --repo $repo --ref main -f application=
 
 For subsequent releases, increase the gallery version, approve a PR and merge.
 The push workflow detects the complete before/after range, not just `HEAD^`.
+To pause automatic publication without blocking manual releases, set
+`PUBLICATION_ON_PUSH=false` and leave `PUBLICATION_ENABLED=true`. Manually
+dispatch with one application selected. Unset the push flag to resume automation.
 Documentation-only changes do not publish; shared runtime changes select both apps
 and require appropriate version increments. Each matrix entry has independent
 failure status and application-level concurrency.

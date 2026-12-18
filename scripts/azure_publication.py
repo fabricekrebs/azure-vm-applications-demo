@@ -14,6 +14,7 @@ from azure.storage.blob import BlobLeaseClient, BlobServiceClient
 import requests
 
 from catalog import CatalogError, canonical
+from package import layout_blob_name
 
 API_VERSION = "2025-12-03"
 
@@ -167,9 +168,12 @@ def verify_properties(resource, expected):
     for field in ("source", "manageActions", "settings"):
         if any(actual.get(field, {}).get(k) != v for k, v in profile[field].items()):
             raise CatalogError(f"Published {field} differs from approved source")
-    for field in ("excludeFromLatest", "replicaCount", "storageAccountType", "replicationMode"):
+    for field in ("excludeFromLatest", "replicaCount", "storageAccountType"):
         if actual.get(field) != profile[field]:
             raise CatalogError(f"Published {field} differs from approved source")
+    # ARM can omit this optional field even after every requested replica has completed.
+    if actual.get("replicationMode", "Full") != profile["replicationMode"]:
+        raise CatalogError("Published replicationMode differs from approved source")
     regions = {region_key(r["name"]): r for r in actual.get("targetRegions", [])}
     targets = {region_key(r["name"]): r for r in profile["targetRegions"]}
     if regions.keys() != targets.keys():
@@ -207,7 +211,7 @@ def wait_version(azure, resource_id, expected, *, timeout=7200, interval=30):
         time.sleep(interval)
 
 
-def publish(azure, app, record, package, gallery_id, location, *, timeout=7200):
+def publish(azure, app, record, package, gallery_id, location, *, timeout=7200, layout_store=None):
     if region_key(location) not in {region_key(r) for r in app["azure"]["targetRegions"]}:
         raise CatalogError("Target regions must include the source/gallery publication region")
     prefix = f"{app['azure']['applicationName']}/{app['version']}"
@@ -220,6 +224,13 @@ def publish(azure, app, record, package, gallery_id, location, *, timeout=7200):
         "applicationId", "applicationName", "version", "installerSha256", "packageSha256",
         "gitCommit", "repository", "releaseFingerprint")}
     identity.update({"resourceId": resource_id, "stagingBlob": blob_name})
+    external = record.get("externalLayout")
+    if app["installer"]["type"] == "ssms-layout":
+        if not external or layout_store is None:
+            raise CatalogError("SSMS publication requires the verified private offline layout")
+        identity["externalLayout"] = external
+    elif external is not None:
+        raise CatalogError("Unexpected external layout in a self-contained release")
     with azure.lock(f"locks/{app['azure']['applicationName']}.lock"):
         gallery = azure.get(gallery_id)
         if not gallery or gallery.get("tags", {}).get("source-repository") != record["repository"]:
@@ -258,6 +269,12 @@ def publish(azure, app, record, package, gallery_id, location, *, timeout=7200):
         if (properties.get("supportedOSType") != "Windows" or
                 any(definition.get("tags", {}).get(k) != v for k, v in definition_tags.items())):
             raise CatalogError("Gallery application definition conflicts with approved identity")
+        if external:
+            layout_blob = layout_store.stage(layout_blob_name(app, external["sha256"]),
+                                             package.with_suffix(".layout.zip"),
+                                             external["sha256"], record["repository"])
+            if layout_blob != external["url"]:
+                raise CatalogError("Staged layout URL differs from the verified release")
         blob_url = azure.stage(blob_name, package, record["packageSha256"], record["repository"])
         expected = version_body(app, record, blob_url, location)
         azure.immutable_record(record_name, identity)
