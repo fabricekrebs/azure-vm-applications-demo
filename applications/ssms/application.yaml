@@ -3,10 +3,10 @@ application:
   id: sql-server-management-studio
   displayName: Microsoft SQL Server Management Studio
   publisher: Microsoft
-  description: SSMS 22 x64, complete approved en-US offline layout
+  description: SSMS 22 x64, en-US core editor offline layout
   osType: Windows
   architecture: x64
-  version: "22.13.3"
+  version: "22.13.4"
   productVersion: "22.13.2"
   installer:
     type: ssms-layout
@@ -14,7 +14,7 @@ application:
     sha256: fd3976d6ffb56ce127a0a9025c8b7d2fa49e0f8610c81ca1417a50c4afc545d3
     fileName: vs_SSMS.exe
     # Approve the COMPLETE layout, not only the ~5 MB online bootstrapper.
-    layoutSha256: 2c0be311111c86599ce8158aec4f2685a0d23adc015c7a92f687b0d4b4c36f72
+    layoutSha256: cfa7f4970de9e6c74beef0254bd73349534adb69557b14eb3ac2800619d1b868
   commands:
     install: install.ps1
     uninstall: uninstall.ps1

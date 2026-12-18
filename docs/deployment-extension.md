@@ -9,6 +9,14 @@ permissions, availability, guest prerequisites, maintenance/reboot windows,
 pilot rings, rollback, automatic upgrade policy and application dependencies.
 Use a pinned **version resource ID**, not `latest`, for a controlled pilot.
 
+For SSMS, enable the test VM's system-assigned managed identity and grant it
+`Storage Blob Data Reader` at the Terraform `layout_container_id` scope. The VM
+needs HTTPS access to that Blob endpoint and access to Azure Instance Metadata
+Service. The gallery wrapper verifies the downloaded layout before using
+`--noWeb`; verify this on a test VM without Microsoft package-server access.
+The deployment operator grants this guest role separately; Terraform does not
+create a VM or assign permissions to any existing VM.
+
 An authorized operator could later attach the already-published version using
 the documented Azure CLI VM Application command:
 

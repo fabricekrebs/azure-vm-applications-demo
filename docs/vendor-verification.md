@@ -14,7 +14,8 @@ review and do not prove a successful installation.
 - ProductCode: `{3BB9EA8C-8ED1-32BE-B987-81824D84FA03}`.
 - Authenticode: Valid, signer `Google LLC`.
 - SHA256: `530d3deb436dda7d8f83c03a86043b31023d1dff9f853000916467630a3fe6b9`.
-- Gallery release mapping: `159.8154.113`; vendor version is separately preserved.
+- Gallery release `159.8154.114` is a packaging revision of `159.8154.113`,
+  retaining the same verified installer bytes and vendor product version.
 
 The Google URL is rolling, not an immutable version archive. Every build checks
 both its approved hash and MSI identity. If it changes, publication **fails**;
@@ -51,9 +52,12 @@ Authenticode: Valid, Microsoft Corporation
 ```
 
 A bootstrapper alone is **not** an offline installer. The build downloads a complete
-layout with documented `--layout <path> --lang en-US --all --quiet --wait`, performs
+layout for the selected core editor with
+`--layout <path> --lang en-US --add Microsoft.VisualStudio.Component.CoreEditor --quiet --wait`, performs
 `--verify`, and, if verification exits with `1603`, tries Microsoft's `--fix`
 once to redownload missing or corrupt files before running `--verify` again.
+Verification and repair receive the same component and language selection;
+omitting `--add` would target all components.
 If repair or the second verification fails, no digest is emitted. Keep the
 failed layout and `%TEMP%\dd_*.log` files for diagnosis; start the next build
 with a new empty directory. The script also checks `Catalog.json`
@@ -86,14 +90,35 @@ from the inventory. Diagnose it, capture repeatable approved bytes, or approve
 an increasing package version. If the vendor retires this release, select a
 supported fixed bootstrapper and reapprove all hashes.
 
-For initial setup, approve this missing digest before the first merge. If the
-placeholder version was already committed to the PR base, increment the gallery
-version (for example `22.13.3`) while preserving productVersion `22.13.2`; this is
-a **packaging revision**, not a claim that Microsoft shipped that product version.
+Approve the newly measured core layout digest before merging. Gallery version
+`22.13.4` is a **packaging revision** for vendor product version `22.13.2`.
+
+### SSMS 22 private Blob layout
+
+The full en-US layout for SSMS `22.13.2` produced a roughly 3.9 GB ZIP. Azure
+rejected it: [the VM Application package limit is 2 GB](https://learn.microsoft.com/en-us/azure/virtual-machines/vm-applications#considerations-and-current-limits-for-vm-applications).
+The publisher rejects oversized ZIPs locally rather than sending them to Azure.
+
+The core-editor candidate also exceeded the limit: the combined ZIP was
+2,227,335,414 bytes. The build therefore creates two ZIPs: a small gallery
+wrapper and a separate, complete core-editor layout. The publisher uploads the
+layout under an immutable version-and-digest Blob name in `vm-app-layouts`,
+verifies the stored bytes, and then publishes the wrapper. Keep the layout Blob
+for as long as a published wrapper may need it; it is not temporary gallery
+staging. Neither ZIP belongs in Git.
+
+The VM must be able to reach the storage endpoint and use its **system-assigned
+managed identity** with `Storage Blob Data Reader` on the layout container.
+The wrapper obtains a Storage token via Azure Instance Metadata Service,
+downloads the pinned Blob, verifies its ZIP and file digests, and only then
+runs the offline installer. The gallery replicates the wrapper, not the layout.
+This keeps Microsoft package downloads out of the guest install but does not
+support a VM with no network path to Blob Storage.
 
 ### Guest installation
 
-The package includes the entire layout. Installation calls its approved
+The private Blob includes the entire selected layout. Fresh installation selects
+the same core editor as the builder. Installation calls its approved
 `vs_SSMS.exe` with `--quiet --wait --norestart --noWeb --noUpdateInstaller`,
 an explicit instance path, en-US, and local channel/catalog files. Updates use the
 `update` verb for that exact instance. No network package acquisition is allowed

@@ -7,7 +7,7 @@ application:
   osType: Windows
   architecture: x64
   # Gallery releases are three integers; productVersion preserves all vendor components.
-  version: "159.8154.113"
+  version: "159.8154.114"
   productVersion: "159.0.8154.113"
   installer:
     type: msi

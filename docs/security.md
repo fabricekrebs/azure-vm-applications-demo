@@ -41,6 +41,8 @@ is still a risk; pinned versions alone are not end-to-end software provenance.
 
 ## Staging network and access
 
+- The tenant operator owns the `SecurityControl` resource-group tag. Terraform
+  neither sets nor removes it; policy exceptions are managed outside this stack.
 - Anonymous blob access is disabled at account and container.
 - Shared Key authentication is disabled; the provider uses Entra authentication.
 - TLS 1.2+, HTTPS, blob versioning and seven-day soft-delete are configured.

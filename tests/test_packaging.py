@@ -30,6 +30,16 @@ def test_valid_package(package_fixture):
     assert record["gitCommit"] == COMMIT
 
 
+def test_package_rejects_archive_over_gallery_limit(package_fixture, monkeypatch):
+    archive, sidecar, manifest, repo, _ = package_fixture
+    size = archive.stat().st_size
+    monkeypatch.setattr("package.MAX_VM_APPLICATION_PACKAGE_BYTES", size)
+    verify_package(archive, sidecar, "chrome", manifest, COMMIT, repo)
+    monkeypatch.setattr("package.MAX_VM_APPLICATION_PACKAGE_BYTES", size - 1)
+    with pytest.raises(CatalogError, match="Azure VM Applications allow at most"):
+        verify_package(archive, sidecar, "chrome", manifest, COMMIT, repo)
+
+
 def test_reproducible_zip_separate_provenance(package_fixture, tmp_path):
     archive, sidecar, manifest, repo, installer = package_fixture
     second, second_record = create_package("chrome", installer, tmp_path / "other", manifest,
@@ -111,6 +121,7 @@ def ssms_layout(tmp_path, repo):
     (layout / "vs_SSMS.exe").write_bytes(installer.read_bytes())
     (layout / "Catalog.json").write_bytes(canonical({"info": {"productDisplayVersion": app["application"]["productVersion"]}}))
     (layout / "ChannelManifest.json").write_bytes(b"synthetic channel")
+    (layout / "Response.json").write_bytes(b"{}")
     files = {p.name: sha256(p) for p in layout.iterdir()}
     app["application"]["installer"]["sha256"] = sha256(installer)
     app["application"]["installer"]["layoutSha256"] = hashlib.sha256(canonical(files)).hexdigest()
@@ -119,12 +130,23 @@ def ssms_layout(tmp_path, repo):
 
 def test_approved_offline_ssms_package(ssms_layout, tmp_path):
     manifest, layout, installer, repo = ssms_layout
+    container = "https://testaccount.blob.core.windows.net/vm-app-layouts"
     archive, record = create_package("ssms", installer, tmp_path / "dist", manifest,
-                                     COMMIT, "test", "test/catalog", repo, layout=layout)
-    verify_package(archive, record, "ssms", manifest, COMMIT, repo)
+                                     COMMIT, "test", "test/catalog", repo, layout=layout,
+                                     layout_container_url=container)
+    verified = verify_package(archive, record, "ssms", manifest, COMMIT, repo, layout_container_url=container)
     with zipfile.ZipFile(archive) as source:
-        assert "layout/vs_SSMS.exe" in source.namelist()
-        assert "layout/Catalog.json" in source.namelist()
+        assert not any(name.endswith(".exe") or name.startswith("layout/") for name in source.namelist())
+    with zipfile.ZipFile(archive.with_suffix(".layout.zip")) as source:
+        assert set(source.namelist()) == {"vs_SSMS.exe", "Catalog.json", "ChannelManifest.json", "Response.json"}
+    assert verified["externalLayout"]["url"].startswith(f"{container}/SQLServerManagementStudio/")
+    with pytest.raises(CatalogError, match="approved Blob reference"):
+        verify_package(archive, record, "ssms", manifest, COMMIT, repo,
+                       layout_container_url="https://otheraccount.blob.core.windows.net/vm-app-layouts")
+    with archive.with_suffix(".layout.zip").open("ab") as stream:
+        stream.write(b"tamper")
+    with pytest.raises(CatalogError, match="archive or its approved Blob reference"):
+        verify_package(archive, record, "ssms", manifest, COMMIT, repo, layout_container_url=container)
 
 
 def test_ssms_cannot_package_bootstrapper_alone(ssms_layout, tmp_path):
@@ -151,7 +173,8 @@ def test_changed_offline_layout_blocks_packaging(ssms_layout, tmp_path):
 ])
 def test_ssms_layout_verification_and_repair(monkeypatch, exit_codes, operations, failure):
     prepare = load_script("prepare-layout")
-    command = ["vs_SSMS.exe", "--layout", "layout"]
+    command = ["vs_SSMS.exe", "--layout", "layout", "--lang", "en-US",
+               "--add", "Microsoft.VisualStudio.Component.CoreEditor"]
     results = iter(exit_codes)
     calls = []
 

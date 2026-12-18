@@ -47,9 +47,9 @@ def prepare(installer: Path, layout: Path, app: dict) -> tuple[dict, str]:
     if layout.exists() and any(layout.iterdir()):
         raise CatalogError("Use a NEW empty layout directory, never update an approved layout")
     layout.mkdir(parents=True, exist_ok=True)
-    command = [str(installer.resolve()), "--layout", str(layout.resolve())]
-    subprocess.run([*command, "--lang", "en-US", "--all", "--quiet", "--wait"],
-                   check=True, timeout=10800)
+    command = [str(installer.resolve()), "--layout", str(layout.resolve()), "--lang", "en-US",
+               "--add", "Microsoft.VisualStudio.Component.CoreEditor"]
+    subprocess.run([*command, "--quiet", "--wait"], check=True, timeout=10800)
     verify_layout(command)
     # Response.json contains the builder's absolute path. It is not a vendor catalog.
     # Normalize only this generated response; retain signed catalogs byte-for-byte.

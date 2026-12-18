@@ -5,6 +5,10 @@ resource "azurerm_resource_group" "demo" {
   name     = var.resource_group_name
   location = var.location
   tags     = local.tags
+
+  lifecycle {
+    ignore_changes = [tags["SecurityControl"]]
+  }
 }
 
 data "azurerm_resource_group" "existing" {
@@ -55,6 +59,13 @@ resource "azurerm_storage_account" "staging" {
 
 resource "azurerm_storage_container" "packages" {
   name                  = var.container_name
+  storage_account_id    = azurerm_storage_account.staging.id
+  container_access_type = "private"
+  metadata              = { demo_catalog = var.gallery_name }
+}
+
+resource "azurerm_storage_container" "layouts" {
+  name                  = "vm-app-layouts"
   storage_account_id    = azurerm_storage_account.staging.id
   container_access_type = "private"
   metadata              = { demo_catalog = var.gallery_name }
@@ -133,6 +144,12 @@ resource "azurerm_role_assignment" "publisher_gallery" {
 
 resource "azurerm_role_assignment" "publisher_blobs" {
   scope                = azurerm_storage_container.packages.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_user_assigned_identity.publisher.principal_id
+}
+
+resource "azurerm_role_assignment" "publisher_layouts" {
+  scope                = azurerm_storage_container.layouts.id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.publisher.principal_id
 }
