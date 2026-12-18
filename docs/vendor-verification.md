@@ -112,8 +112,9 @@ from the inventory. Diagnose it, capture repeatable approved bytes, or approve
 an increasing package version. If the vendor retires this release, select a
 supported fixed bootstrapper and reapprove all hashes.
 
-Approve the newly measured core layout digest before merging. Gallery version
-`22.13.4` is a **packaging revision** for vendor product version `22.13.2`.
+Approve any changed core layout digest before merging. Catalog revision
+`22.13.6` is a **packaging revision** for vendor product version `22.13.2`;
+it reuses the approved installer, layout digest, and guest scripts from `22.13.5`.
 
 ### SSMS 22 private Blob layout
 
