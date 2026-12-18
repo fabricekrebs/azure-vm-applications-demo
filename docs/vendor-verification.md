@@ -30,6 +30,28 @@ enumeration (which can trigger repair), no blind DisplayName wildcard uninstall,
 and no removal of a subsequently updated unrelated version. Chrome auto-update
 settings are deliberately not changed; govern those separately if needed.
 
+## WinSCP and PuTTY historical demo releases
+
+On 2026-12-18, the last three stable releases in vendor order were
+[WinSCP `6.7.2`, `6.7.1`, `6.7`](https://winscp.net/eng/docs/history)
+and [PuTTY `0.85`, `0.84`, `0.83`](https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
+The catalog pins the third in each list. Both miss later security fixes:
+use explicit gallery versions only in isolated test VMs, with no production
+credentials, data, or connections to untrusted hosts. Do not use these releases
+as a production baseline.
+
+| Gallery version | Vendor evidence | Verified MSI |
+| --- | --- | --- |
+| WinSCP `6.7.0` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7/WinSCP-6.7.msi/download) | ProductVersion `6.7`, ProductCode `{4AA55A86-5225-4762-B9E9-DB089914BAAE}`, valid Martin P&#345;ikryl signature. Vendor MSI is 32-bit and runs on x64 Windows. |
+| PuTTY `0.83.0` | [Official release](https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.83.html), [vendor SHA256 list](https://the.earth.li/~sgtatham/putty/0.83/sha256sums) | ProductVersion `0.83.0.0`, ProductCode `{ED41CD4E-33BB-400C-AB20-B09388DC83EF}`, valid Simon Tatham signature, x64 MSI. |
+
+Both hashes matched the vendor lists. The WinSCP archive can redirect to a
+reviewed SourceForge mirror only for the same file path; the MSI must still
+match the pinned SHA256 and identity. Both packages use machine-wide silent MSI
+install/removal without automatic restart. They refuse to replace a newer
+related MSI or uninstall a different product code. Guest installation remains
+untested.
+
 ## SSMS 22
 
 - [Release history and fixed bootstrappers](https://learn.microsoft.com/ssms/release-history)

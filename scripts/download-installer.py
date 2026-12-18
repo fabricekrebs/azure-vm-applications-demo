@@ -10,6 +10,7 @@ from catalog import ROOT, CatalogError, approved_url, load_manifest, sha256
 
 def download(application, url, expected, destination, root=ROOT):
     approved_url(application, url, root)
+    original = url
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".partial")
@@ -18,7 +19,7 @@ def download(application, url, expected, destination, root=ROOT):
         with requests.Session() as session:
             session.trust_env = False
             for _ in range(6):
-                approved_url(application, url, root)
+                approved_url(application, url, root, redirected_from=original)
                 response = session.get(url, stream=True, allow_redirects=False, timeout=(30, 180))
                 if response.is_redirect:
                     from urllib.parse import urljoin

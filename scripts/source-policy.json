@@ -11,5 +11,16 @@
       {"host": "download.microsoft.com", "pathPrefix": "/download/"}
     ],
     "signer": "Microsoft Corporation"
+  },
+  "winscp": {
+    "installerTypes": ["msi"],
+    "sources": [{"host": "downloads.sourceforge.net", "pathPrefix": "/project/winscp/WinSCP/"}],
+    "mirrorSuffix": ".dl.sourceforge.net",
+    "signer": "Martin P\u0159ikryl"
+  },
+  "putty": {
+    "installerTypes": ["msi"],
+    "sources": [{"host": "the.earth.li", "pathPrefix": "/~sgtatham/putty/"}],
+    "signer": "Simon Tatham"
   }
 }

@@ -1,4 +1,7 @@
+import json
+
 from conftest import load_script
+from catalog import applications
 
 detect = load_script("detect-changes").detect
 
@@ -32,7 +35,19 @@ def test_shared_change_affects_every_application(git_repo):
     (root / "scripts/guest-common.ps1").write_text("changed")
     git("add", ".")
     git("commit", "-qm", "Shared change")
-    assert detect(base, root=root) == ["chrome", "ssms"]
+    assert detect(base, root=root) == applications(root)
+
+
+def test_source_policy_change_selects_only_affected_application(git_repo):
+    root, git = git_repo
+    base = git("rev-parse", "HEAD")
+    path = root / "scripts/source-policy.json"
+    policy = json.loads(path.read_text())
+    policy["winscp"]["signer"] = "Changed signer"
+    path.write_text(json.dumps(policy))
+    git("add", ".")
+    git("commit", "-qm", "WinSCP source policy change")
+    assert detect(base, root=root) == ["winscp"]
 
 
 def test_push_with_multiple_commits(git_repo):
@@ -47,4 +62,4 @@ def test_push_with_multiple_commits(git_repo):
 
 def test_first_push(git_repo):
     root, _ = git_repo
-    assert detect("0" * 40, root=root) == ["chrome", "ssms"]
+    assert detect("0" * 40, root=root) == applications(root)

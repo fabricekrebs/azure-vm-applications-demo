@@ -2,7 +2,7 @@ import argparse
 import json
 import os
 
-from catalog import ROOT, applications, git
+from catalog import ROOT, VERSION_INPUTS, applications, git, release_fingerprint
 
 
 def detect(base, head="HEAD", root=ROOT):
@@ -10,10 +10,15 @@ def detect(base, head="HEAD", root=ROOT):
     if not base or set(base) == {"0"}:
         return all_apps
     paths = git("diff", "--name-only", "--no-renames", base, head, "--", root=root).decode().splitlines()
-    if any(p.startswith(("scripts/", "schemas/")) or p in ("requirements.txt", "requirements-dev.txt")
-           for p in paths):
+    if set(paths).intersection(VERSION_INPUTS):
         return all_apps
     changed = {p.split("/")[1] for p in paths if p.startswith("applications/") and len(p.split("/")) > 2}
+    if "scripts/source-policy.json" in paths:
+        changed.update(
+            name for name in all_apps if name not in changed
+            and release_fingerprint(name, root, base, version_check=True)
+            != release_fingerprint(name, root, head, version_check=True)
+        )
     return sorted(changed & set(all_apps))
 
 

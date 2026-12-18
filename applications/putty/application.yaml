@@ -1,0 +1,28 @@
+schemaVersion: "1.0"
+application:
+  id: putty
+  displayName: PuTTY 0.83 (historical demo)
+  publisher: Simon Tatham
+  description: Historical demo only; signed Windows x64 MSI. Missing newer security fixes.
+  osType: Windows
+  architecture: x64
+  version: "0.83.0"
+  productVersion: "0.83.0.0"
+  installer:
+    type: msi
+    sourceUrl: https://the.earth.li/~sgtatham/putty/0.83/w64/putty-64bit-0.83-installer.msi
+    sha256: aa8e5036d973688f1e8622fbe9ab22e037346e0def0197bf5e7cdf37da4e223d
+    fileName: putty-64bit-0.83-installer.msi
+    productCode: "{ED41CD4E-33BB-400C-AB20-B09388DC83EF}"
+  commands:
+    install: install.ps1
+    uninstall: uninstall.ps1
+    detect: detect.ps1
+  azure:
+    applicationName: PuTTY
+    targetRegions: [swedencentral]
+    excludeFromLatest: true
+  metadata:
+    owner: Infrastructure Team
+    environment: demo
+    deploymentMethod: Azure VM Applications

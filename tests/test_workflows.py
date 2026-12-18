@@ -1,5 +1,9 @@
 from pathlib import Path
+import json
+import os
 import re
+import subprocess
+import sys
 
 import yaml
 
@@ -41,3 +45,19 @@ def test_publication_is_opt_in_and_main_only():
     assert "PUBLICATION_ENABLED" in condition and "refs/heads/main" in condition
     assert workflow["jobs"]["publish"]["strategy"]["fail-fast"] == "false"
     assert workflow["jobs"]["publish"]["concurrency"]["cancel-in-progress"] == "false"
+
+
+def test_manual_publication_selects_requested_application_or_catalog(tmp_path):
+    workflow = yaml.load((ROOT / ".github/workflows/publish-applications.yml").read_text(), Loader=yaml.BaseLoader)
+    catalog = {p.parent.name for p in (ROOT / "applications").glob("*/application.yaml")}
+    options = workflow["on"]["workflow_dispatch"]["inputs"]["application"]["options"]
+    assert set(options) == catalog | {"all"}
+    script = next(step["run"] for step in workflow["jobs"]["changes"]["steps"] if step.get("id") == "detect")
+    for selection in ("winscp", "putty", "all"):
+        output = tmp_path / selection
+        subprocess.run([sys.executable, "-c", script], cwd=ROOT, check=True,
+                       env={**os.environ, "GITHUB_OUTPUT": str(output), "EVENT": "workflow_dispatch",
+                            "REQUESTED": selection})
+        matrix = json.loads(output.read_text().splitlines()[0].removeprefix("matrix="))
+        assert {entry["application"] for entry in matrix["include"]} == (
+            catalog if selection == "all" else {selection})
