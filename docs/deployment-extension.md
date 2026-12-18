@@ -35,6 +35,9 @@ and [VM Applications deployment guidance](https://learn.microsoft.com/azure/virt
 Start with a disposable supported Windows VM. Preinstall approved .NET, VC++
 runtimes and certificates. Test install twice (idempotency), detect, update to a
 new approved package version, controlled reboot if indicated, and uninstall.
+For versions with a dedicated update command, Azure invokes the new version's
+`upgrade.ps1`. Updating between packaging revisions of the same installed vendor
+version is expected to be a no-op; it is not evidence that a vendor upgrade ran.
 Test failure behavior, disk exhaustion, missing prerequisites and safe refusal
 to remove newer/unrelated versions. Record guest logs and evidence independently
 of publisher unit tests.

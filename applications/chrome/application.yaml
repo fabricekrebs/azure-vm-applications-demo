@@ -7,7 +7,7 @@ application:
   osType: Windows
   architecture: x64
   # Gallery releases are three integers; productVersion preserves all vendor components.
-  version: "159.8154.114"
+  version: "159.8154.115"
   productVersion: "159.0.8154.113"
   installer:
     type: msi
@@ -18,6 +18,7 @@ application:
     productCode: "{3BB9EA8C-8ED1-32BE-B987-81824D84FA03}"
   commands:
     install: install.ps1
+    upgrade: upgrade.ps1
     uninstall: uninstall.ps1
     detect: detect.ps1
   azure:

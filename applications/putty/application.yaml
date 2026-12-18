@@ -6,7 +6,7 @@ application:
   description: Historical demo only; signed Windows x64 MSI. Missing newer security fixes.
   osType: Windows
   architecture: x64
-  version: "0.83.0"
+  version: "0.83.1001"
   productVersion: "0.83.0.0"
   installer:
     type: msi
@@ -16,6 +16,7 @@ application:
     productCode: "{ED41CD4E-33BB-400C-AB20-B09388DC83EF}"
   commands:
     install: install.ps1
+    upgrade: upgrade.ps1
     uninstall: uninstall.ps1
     detect: detect.ps1
   azure:

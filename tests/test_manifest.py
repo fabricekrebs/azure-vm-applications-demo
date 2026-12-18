@@ -58,6 +58,12 @@ def test_missing_script(repo):
         load_manifest("chrome", repo)
 
 
+def test_declared_upgrade_script_must_exist(repo):
+    (repo / "applications/putty/upgrade.ps1").unlink()
+    with pytest.raises(CatalogError, match="upgrade.ps1"):
+        load_manifest("putty", repo)
+
+
 def test_duplicate_application_version(repo):
     chrome = load_manifest("chrome", repo)["application"]
     update_manifest(repo, "ssms", lambda a: a.update(id=chrome["id"], version=chrome["version"]))

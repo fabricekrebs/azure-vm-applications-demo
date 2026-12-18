@@ -30,6 +30,16 @@ def test_valid_package(package_fixture):
     assert record["gitCommit"] == COMMIT
 
 
+def test_upgrade_script_is_included_in_package_integrity_record(package_fixture):
+    archive, _, manifest, repo, _ = package_fixture
+    script = manifest["application"]["commands"]["upgrade"]
+    source = (repo / "applications/chrome" / script).read_bytes().replace(b"\r\n", b"\n")
+    with zipfile.ZipFile(archive) as payload:
+        embedded = json.loads(payload.read("package-manifest.json"))
+        assert embedded["files"][script] == hashlib.sha256(source).hexdigest()
+        assert payload.read(script) == source
+
+
 def test_package_rejects_archive_over_gallery_limit(package_fixture, monkeypatch):
     archive, sidecar, manifest, repo, _ = package_fixture
     size = archive.stat().st_size

@@ -78,6 +78,23 @@ def test_publication_idempotency(release, tmp_path):
     assert len(azure.puts) == puts
 
 
+@pytest.mark.parametrize("dedicated", [True, False])
+def test_version_routes_azure_update_to_the_declared_script(release, dedicated):
+    app, record = release
+    if not dedicated:
+        del app["commands"]["upgrade"]
+    profile = version_body(app, record, "https://test.blob.core.windows.net/staging/package.zip",
+                           "switzerlandnorth")["properties"]["publishingProfile"]
+    actions = profile["manageActions"]
+    assert r".\payload\install.ps1" in actions["install"]
+    assert r".\payload\uninstall.ps1" in actions["remove"]
+    if dedicated:
+        assert r".\payload\upgrade.ps1" in actions["update"]
+        assert r".\payload\install.ps1" not in actions["update"]
+    else:
+        assert actions["update"] == actions["install"]
+
+
 @pytest.mark.parametrize("existing", [False, True])
 def test_wrong_definition_blocks_publication_before_staging(release, tmp_path, existing):
     class WrongDefinitionAzure(FakeAzure):
