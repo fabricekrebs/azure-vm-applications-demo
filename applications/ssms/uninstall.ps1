@@ -6,9 +6,10 @@ if ($instances.Count -eq 0) { Write-Output 'SSMS instance is absent'; exit 0 }
 if ($instances.Count -ne 1 -or $instances[0].catalog.productDisplayVersion -ne $app.productVersion) {
     throw 'Refusing to remove a different or ambiguous SSMS version'
 }
+. (Join-Path $PSScriptRoot 'layout.ps1')
 $logs = Get-CatalogDirectory -Application $app
-$installer = Join-Path $logs 'layout\vs_SSMS.exe'
-if (-not (Test-Path -LiteralPath $installer)) { throw 'Approved offline layout cache is missing' }
+$layout = Get-SsmsLayout -Application $app -Logs $logs
+$installer = Join-Path $layout 'vs_SSMS.exe'
 if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $app.installer.sha256) {
     throw 'Cached bootstrapper differs from approved hash'
 }
