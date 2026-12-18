@@ -268,9 +268,10 @@ The push workflow detects the complete before/after range, not just `HEAD^`.
 To pause automatic publication without blocking manual releases, set
 `PUBLICATION_ON_PUSH=false` and leave `PUBLICATION_ENABLED=true`. Manually
 dispatch with one application selected. Unset the push flag to resume automation.
-Documentation-only changes do not publish; shared runtime changes select both apps
-and require appropriate version increments. Each matrix entry has independent
-failure status and application-level concurrency.
+Documentation-only and validation-only changes do not publish. Source policy
+changes select the affected applications, and shared packaging/runtime changes
+select all applications. Changed release inputs require appropriate version
+increments. Each matrix entry has independent failure status and concurrency.
 
 An authorized local publication is also possible after a committed build:
 

@@ -1,0 +1,28 @@
+schemaVersion: "1.0"
+application:
+  id: winscp
+  displayName: WinSCP 6.7 (historical demo)
+  publisher: "Martin P\u0159ikryl"
+  description: Historical demo only; signed 32-bit MSI for x64 Windows. Missing newer security fixes.
+  osType: Windows
+  architecture: x64
+  version: "6.7.0"
+  productVersion: "6.7"
+  installer:
+    type: msi
+    sourceUrl: https://downloads.sourceforge.net/project/winscp/WinSCP/6.7/WinSCP-6.7.msi
+    sha256: bf69fb2ef3345ba7639f7ee4dcceac53198db9e5644926b39b2853931299e53e
+    fileName: WinSCP-6.7.msi
+    productCode: "{4AA55A86-5225-4762-B9E9-DB089914BAAE}"
+  commands:
+    install: install.ps1
+    uninstall: uninstall.ps1
+    detect: detect.ps1
+  azure:
+    applicationName: WinSCP
+    targetRegions: [swedencentral]
+    excludeFromLatest: true
+  metadata:
+    owner: Infrastructure Team
+    environment: demo
+    deploymentMethod: Azure VM Applications

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from catalog import CatalogError, validate_catalog
@@ -20,12 +22,27 @@ def test_changed_package_requires_new_version(git_repo, change):
         update_manifest(root, "chrome", lambda a: a["installer"].update(sha256="a" * 64))
     elif change == "policy":
         path = root / "scripts/source-policy.json"
-        path.write_text(path.read_text() + "\n")
+        policy = json.loads(path.read_text())
+        policy["chrome"]["signer"] = "Changed signer"
+        path.write_text(json.dumps(policy))
     else:
         path = root / "scripts/guest-common.ps1"
         path.write_text(path.read_text() + "\n")
     with pytest.raises(CatalogError, match="increasing gallery version"):
         validate_catalog(root, base=base, allow_placeholders=True)
+
+
+def test_unrelated_policy_and_validator_edits_need_no_version_bump(git_repo):
+    root, git = git_repo
+    base = git("rev-parse", "HEAD")
+    path = root / "scripts/source-policy.json"
+    policy = json.loads(path.read_text())
+    policy["new-demo"] = policy["putty"]
+    path.write_text(json.dumps(policy))
+    for name in ("scripts/catalog.py", "schemas/application.schema.json"):
+        path = root / name
+        path.write_text(path.read_text() + "\n")
+    validate_catalog(root, base=base)
 
 
 def test_new_version_is_accepted(git_repo):

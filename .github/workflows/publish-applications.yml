@@ -6,7 +6,7 @@ on:
     inputs:
       application:
         type: choice
-        options: [chrome, ssms, all]
+        options: [chrome, ssms, winscp, putty, all]
         required: true
         description: Application to publish or safely resume from the selected main commit
 permissions:
@@ -39,9 +39,11 @@ jobs:
           spec = importlib.util.spec_from_file_location("changes", "scripts/detect-changes.py")
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
+          catalog = module.applications()
+          requested = os.environ["REQUESTED"]
           names = module.detect(os.environ.get("BASE_SHA")) if os.environ["EVENT"] == "push" else (
-            ["chrome", "ssms"] if os.environ["REQUESTED"] == "all" else [os.environ["REQUESTED"]])
-          if any(n not in module.applications() for n in names):
+            catalog if requested == "all" else [requested])
+          if any(n not in catalog for n in names):
             raise SystemExit("Unknown application selection")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             out.write("matrix=" + json.dumps({"include": [{"application": n} for n in names]}) + "\n")

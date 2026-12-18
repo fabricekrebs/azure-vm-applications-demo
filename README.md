@@ -23,7 +23,9 @@ commit, an Actions run, a verified ZIP digest and a gallery version.
 | Chrome Enterprise x64 | Official MSI signature, ProductVersion `159.0.8154.113`, ProductCode and SHA256 reverified on 2026-12-18. Gallery version `159.8154.114` is a packaging revision of this same installer; `159.8154.113` remains available. |
 | SSMS x64 | Official `22.13.2` bootstrapper resolved to a pinned direct URL; Microsoft signature, version and SHA256 verified on 2026-12-17. Gallery version `22.13.4` targets the core editor without changing the vendor release. |
 | SSMS offline layout | Both the all-components and core-only combined ZIPs exceeded Azure's 2 GiB gallery limit. The gallery package is now a wrapper; a dedicated private Blob container retains the complete approved layout for VM managed-identity downloads. |
+| WinSCP and PuTTY | Historical demo definitions for WinSCP `6.7` (32-bit MSI on x64 Windows) and PuTTY `0.83` (x64 MSI), two stable releases behind as of 2026-12-18. Both lack later security fixes and are excluded from Azure's `latest` selection. Use only on isolated demo VMs with no production credentials or data. |
 | Local checks | Python tests, real Chrome ZIP integrity, PowerShell syntax, workflow lint and Terraform static validation are recorded in [validation](docs/validation.md). |
+
 | Azure infrastructure/publication/replication | Foundation deployed in Sweden Central. Application publication and replication have not been executed. |
 | Windows install/update/remove | **Not executed.** Requires disposable supported Windows test VMs, offline prerequisites and an authorized smoke test. |
 | GitHub governance | GitHub currently rejects ruleset verification for this private repository. Do not merge or enable publication until enforceable branch rules and environment protections are confirmed. |
@@ -173,10 +175,11 @@ separate source policy rejects unknown applications, non-HTTPS URLs, arbitrary
 hosts, unexpected redirects and URL credentials. Adding an application requires a
 new folder and a reviewed source policy, not another publication workflow.
 
-Every release-input change (including comments and shared packaging/runtime code)
-requires an increasing gallery version. Product versions and gallery release
-versions are separate so a packaging-only revision can be released without
-claiming a new vendor product. Do not mutate a previously published version.
+Changes to an application's files, effective source policy, or shared
+packaging/runtime inputs require an increasing gallery version. Unrelated policy
+entries and validation-only changes do not force a new version. Build provenance
+still captures the full inputs; rerun the original release commit to resume a
+previous publication. A packaging revision does not imply a new vendor version.
 
 ## Publication workflow and first release
 
@@ -230,6 +233,8 @@ anonymous container. Gallery artifacts remain deployable after staging cleanup.
 applications/
   chrome/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
   ssms/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
+  winscp/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
+  putty/{application.yaml,install.ps1,uninstall.ps1,detect.ps1}
 infrastructure/
   {main,providers,variables,outputs,versions}.tf
   .terraform.lock.hcl

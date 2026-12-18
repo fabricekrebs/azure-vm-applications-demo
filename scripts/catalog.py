@@ -18,6 +18,9 @@ RELEASE_INPUTS = (
     "scripts/verify-installer.ps1", "scripts/source-policy.json", "schemas/application.schema.json",
     "requirements.txt",
 )
+VERSION_INPUTS = tuple(name for name in RELEASE_INPUTS if name not in (
+    "scripts/catalog.py", "scripts/source-policy.json", "schemas/application.schema.json",
+))
 
 
 class CatalogError(ValueError):
@@ -64,18 +67,26 @@ def safe_path(name: str) -> str:
     return name
 
 
-def approved_url(application: str, url: str, root: Path = ROOT) -> None:
+def approved_url(application: str, url: str, root: Path = ROOT, *, redirected_from: str | None = None) -> None:
     policies = json.loads((root / "scripts/source-policy.json").read_text())
     if application not in policies:
         raise CatalogError(f"No reviewed source policy for {application}")
     parts = urlsplit(url)
     if (parts.scheme != "https" or parts.username or parts.password or parts.port not in (None, 443)
-            or parts.query or parts.fragment or unquote(parts.path) != parts.path
+            or parts.fragment or unquote(parts.path) != parts.path
             or ".." in parts.path.split("/")):
         raise CatalogError("Installer URL must be a plain, approved HTTPS URL")
-    if not any(parts.hostname == s["host"] and parts.path.startswith(s["pathPrefix"])
-               for s in policies[application]["sources"]):
-        raise CatalogError(f"Unapproved installer source: {url}")
+    policy = policies[application]
+    if not parts.query and any(parts.hostname == s["host"] and parts.path.startswith(s["pathPrefix"])
+                               for s in policy["sources"]):
+        return
+    # A reviewed mirror may use ephemeral query parameters, but cannot change the approved file path.
+    suffix = policy.get("mirrorSuffix")
+    if (redirected_from and suffix and parts.hostname and parts.hostname.endswith(suffix)
+            and re.fullmatch(r"[a-z0-9-]+", parts.hostname.removesuffix(suffix))
+            and parts.path == urlsplit(redirected_from).path):
+        return
+    raise CatalogError(f"Unapproved installer source: {parts.hostname}{parts.path}")
 
 
 def load_manifest(application: str, root: Path = ROOT, *, allow_placeholders=False) -> dict:
@@ -112,15 +123,19 @@ def git(*args: str, root: Path = ROOT) -> bytes:
     return subprocess.check_output(["git", *args], cwd=root)
 
 
-def release_fingerprint(application: str, root: Path = ROOT, ref: str | None = None) -> str:
+def release_fingerprint(application: str, root: Path = ROOT, ref: str | None = None,
+                        *, version_check: bool = False) -> str:
+    # Provenance still records the full build inputs. Version approval scopes validator/policy
+    # edits so an unrelated catalog entry does not require republishing existing packages.
+    inputs = VERSION_INPUTS if version_check else RELEASE_INPUTS
     if ref:
         names = git("ls-tree", "-r", "--name-only", ref, "--",
-                    f"applications/{application}", *RELEASE_INPUTS, root=root).decode().splitlines()
+                    f"applications/{application}", *inputs, root=root).decode().splitlines()
         data = {n: hashlib.sha256(git("show", f"{ref}:{n}", root=root).replace(b"\r\n", b"\n")).hexdigest()
                 for n in names}
     else:
         paths = list((root / "applications" / application).rglob("*"))
-        paths += [root / n for n in RELEASE_INPUTS if (root / n).exists()]
+        paths += [root / n for n in inputs if (root / n).exists()]
         data = {}
         for p in sorted(paths):
             if p.is_symlink():
@@ -131,6 +146,11 @@ def release_fingerprint(application: str, root: Path = ROOT, ref: str | None = N
                 # Hash Git's LF-normalized representation on every platform.
                 data[p.relative_to(root).as_posix()] = hashlib.sha256(
                     p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    if version_check:
+        policy_path = "scripts/source-policy.json"
+        policy = json.loads(git("show", f"{ref}:{policy_path}", root=root) if ref
+                            else (root / policy_path).read_bytes())
+        data[policy_path] = hashlib.sha256(canonical(policy[application])).hexdigest()
     return hashlib.sha256(canonical(data)).hexdigest()
 
 
@@ -159,7 +179,8 @@ def validate_catalog(root: Path = ROOT, *, base: str | None = None,
             new = load_manifest(name, root, allow_placeholders=allow_placeholders)["application"]
             if (old["id"], old["azure"]["applicationName"]) != (new["id"], new["azure"]["applicationName"]):
                 raise CatalogError("Application identities cannot change in place")
-            changed = release_fingerprint(name, root, base) != release_fingerprint(name, root)
+            changed = (release_fingerprint(name, root, base, version_check=True) !=
+                       release_fingerprint(name, root, version_check=True))
             if changed and tuple(map(int, new["version"].split("."))) <= tuple(map(int, old["version"].split("."))):
                 raise CatalogError(f"{name}: changed release content requires an increasing gallery version")
     return manifests
