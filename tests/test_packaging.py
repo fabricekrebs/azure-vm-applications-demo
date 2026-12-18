@@ -147,6 +147,7 @@ def test_approved_offline_ssms_package(ssms_layout, tmp_path):
     verified = verify_package(archive, record, "ssms", manifest, COMMIT, repo, layout_container_url=container)
     with zipfile.ZipFile(archive) as source:
         assert not any(name.endswith(".exe") or name.startswith("layout/") for name in source.namelist())
+        assert "layout.ps1" in source.namelist()
     with zipfile.ZipFile(archive.with_suffix(".layout.zip")) as source:
         assert set(source.namelist()) == {"vs_SSMS.exe", "Catalog.json", "ChannelManifest.json", "Response.json"}
     assert verified["externalLayout"]["url"].startswith(f"{container}/SQLServerManagementStudio/")
@@ -157,6 +158,33 @@ def test_approved_offline_ssms_package(ssms_layout, tmp_path):
         stream.write(b"tamper")
     with pytest.raises(CatalogError, match="archive or its approved Blob reference"):
         verify_package(archive, record, "ssms", manifest, COMMIT, repo, layout_container_url=container)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell 5.1 guest paths")
+def test_ssms_guest_paths_fit_longest_approved_entry(repo):
+    env = {key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}
+    env["SSMS_LAYOUT_SCRIPT"] = str(repo / "applications/ssms/layout.ps1")
+    script = r"""
+    $ErrorActionPreference = 'Stop'
+    . $env:SSMS_LAYOUT_SCRIPT
+    $version = '22.13.7'
+    $logs = "C:\ProgramData\VmAppCatalog\sql-server-management-studio\$version"
+    $entry = 'Microsoft.DiagnosticsHub.Collection.Service,version=18.5.37003.3,productarch=neutral,machinearch=arm64/Microsoft.DiagnosticsHub.Collection.Service.Msi.arm64.msi'
+    $files = [pscustomobject]@{$entry = 'unused'}
+    $paths = Get-SsmsLayoutPaths $logs $version
+    Assert-SsmsLayoutPaths $paths.Extracted $files
+    Assert-SsmsLayoutPaths $paths.Layout $files
+    try {
+        Assert-SsmsLayoutPaths (Join-Path $logs "download-$('a' * 32)\extracted") $files
+    } catch {
+        if ($_.Exception.Message -like '*PowerShell 5.1 path limits*') { exit 0 }
+        throw
+    }
+    throw 'The old extraction path incorrectly passed the path guard'
+    """
+    powershell = os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                    "-Command", script], env=env, check=True, timeout=30)
 
 
 def test_ssms_cannot_package_bootstrapper_alone(ssms_layout, tmp_path):

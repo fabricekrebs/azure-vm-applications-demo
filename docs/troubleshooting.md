@@ -7,7 +7,8 @@
 | SSMS bootstrapper/version changed | The selected fixed bootstrapper/layout has serviced or retired. Review vendor release history, signature, support policy and a fresh complete inventory; approve a new package version. |
 | SSMS layout inventory differs | Compare both inventory JSONs. Check catalog version, generated Response.json paths and vendor servicing. Do not ignore unknown files or autoaccept the new digest. |
 | SSMS layout exceeds disk/time | Use a trusted Windows runner with at least 60 GB free disk or more based on measured release size; set `WINDOWS_PACKAGING_RUNNER`. Prepublish before the demo. |
-| SSMS layout path is too long | Use a fresh short `$env:TEMP` or `$env:RUNNER_TEMP` path, under 80 characters. Do not put the layout under a long checkout/worktree path. |
+| SSMS layout path is too long on the builder | Use a fresh short `$env:TEMP` or `$env:RUNNER_TEMP` path, under 80 characters. Do not put the layout under a long checkout/worktree path. |
+| SSMS guest extraction fails with `DirectoryNotFoundException` after ZIP verification | Use gallery revision `22.13.7` or later once published. Versions `22.13.5` and `22.13.6` can hit the legacy Windows path limit before setup starts. No guest long-path policy change is needed. |
 | Packaging says release inputs differ from HEAD | Commit the approved application/shared source changes. The builder cannot attest uncommitted content to a commit. CRLF/LF differences alone are normalized. |
 | `Validate catalog` remains required/pending | Ensure the workflow/job name is exact and Actions is enabled. Required integration is GitHub Actions. A branch ruleset file alone does not create checks. |
 | Ruleset API 403/422 | Inspect admin/token permission, plan/visibility and error details. Do not bypass the PR gate or imply controls exist. Import into a supported repo if needed. |
@@ -28,7 +29,7 @@
 | Terraform would destroy gallery | `prevent_destroy` deliberately blocks it. Confirm the plan is not changing names/scopes accidentally. Never remove the guard just to make a normal apply pass. |
 | Terraform state container 403 | Bootstrap state RBAC separately. Use Entra backend auth. Never put state keys/secrets into workflow YAML. |
 | SSMS prerequisite missing | Preinstall independently approved VC++ x86/x64, .NET and certificates. The VM package is not allowed to fetch prerequisites. |
-| SSMS cached layout modified/incomplete | Inspect protected ProgramData logs and current installer processes. Remove only that explicitly identified release's cache after investigation, then retry. Do not delete shared VS caches. |
+| SSMS cached layout modified/incomplete | Inspect protected ProgramData logs and current installer processes. Remove only that explicitly identified release's `l` directory after investigation, then retry. Do not delete shared VS caches. |
 | Installer failed/timed out | Read MSI log or SSMS `dd_*` logs under `%ProgramData%\VmAppCatalog\<id>\<version>`. Inspect child processes before retry. Failure is not translated into success. |
 | Reboot required | Inspect `reboot-required.txt`; schedule a controlled reboot, then run detection. The action does not reboot the VM or silently prove post-reboot success. |
 | Uninstall refuses another version | Safety feature. A newer/auto-updated/unrelated installation needs its own retirement procedure; do not broaden matching or use global cleanup tools. |
@@ -57,3 +58,19 @@ or its extension logs under
 `C:\Packages\Plugins\Microsoft.CPlat.Core.VMApplicationManagerWindows\`.
 This is a future deployment diagnostic step, not an automatically provisioned VM.
 See [Microsoft's publication/execution guidance](https://learn.microsoft.com/azure/virtual-machines/vm-applications-how-to).
+
+### SSMS guest layout paths
+
+The verified cache is `%ProgramData%\VmAppCatalog\s\<gallery-version>\l`.
+Downloads extract under `w-<random>` alongside `l`; the scripts verify the ZIP
+and every approved file before moving the layout into `l`. Extraction and
+setup use the complete layout, including the ARM64 entries. The working and
+cached paths inherit the SYSTEM/Administrators-only ACL; setup logs still go
+under `%ProgramData%\VmAppCatalog\sql-server-management-studio\<gallery-version>`.
+
+Install, upgrade, and uninstall use the same short cache. The new revision
+doesn't copy or delete older `layout` directories beside the logs: on a cache
+miss, it re-downloads the release's approved layout using the VM's managed
+identity. Keep the existing private Blob access for that VM, including for
+uninstall if the new cache hasn't been populated yet. Don't enable
+`LongPathsEnabled` or remove vendor files as a workaround.
