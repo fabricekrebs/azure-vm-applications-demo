@@ -148,6 +148,7 @@ def test_approved_offline_ssms_package(ssms_layout, tmp_path):
     with zipfile.ZipFile(archive) as source:
         assert not any(name.endswith(".exe") or name.startswith("layout/") for name in source.namelist())
         assert "layout.ps1" in source.namelist()
+        assert "instances.ps1" in source.namelist()
     with zipfile.ZipFile(archive.with_suffix(".layout.zip")) as source:
         assert set(source.namelist()) == {"vs_SSMS.exe", "Catalog.json", "ChannelManifest.json", "Response.json"}
     assert verified["externalLayout"]["url"].startswith(f"{container}/SQLServerManagementStudio/")

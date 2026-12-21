@@ -1,23 +1,21 @@
 . (Join-Path $PSScriptRoot 'guest-common.ps1')
 $app = Get-CatalogPackage
-$target = Join-Path $env:ProgramFiles 'Microsoft SQL Server Management Studio 22\Release'
-$instances = @(Get-SsmsInstance | Where-Object { $_.installationPath -eq $target })
-if ($instances.Count -eq 0) { Write-Output 'SSMS instance is absent'; exit 0 }
-if ($instances.Count -ne 1 -or $instances[0].catalog.productDisplayVersion -ne $app.productVersion) {
+. (Join-Path $PSScriptRoot 'instances.ps1')
+$logs = Get-CatalogDirectory -Application $app
+Assert-SsmsRebootCompleted $logs
+$owner = Get-SsmsOwner $logs
+if (-not $owner -or $owner.Product -ne (ConvertTo-SsmsVersion $app.productVersion).ToString()) {
+    Write-Output 'No SSMS instance owned by this package product version; nothing removed'
+    exit 0
+}
+$owned = @(Get-SsmsModernInstance | Where-Object { $_.Id -eq $owner.Id })
+if ($owned.Count -eq 0) { Write-Output 'Owned SSMS instance is absent'; exit 0 }
+if ($owned.Count -ne 1 -or $owned[0].Product.ToString() -ne $owner.Product) {
     throw 'Refusing to remove a different or ambiguous SSMS version'
 }
-. (Join-Path $PSScriptRoot 'layout.ps1')
-$logs = Get-CatalogDirectory -Application $app
-$layout = Get-SsmsLayout -Application $app -Logs $logs
-$installer = Join-Path $layout 'vs_SSMS.exe'
-if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $app.installer.sha256) {
-    throw 'Cached bootstrapper differs from approved hash'
+if ((Invoke-SsmsRemoval $owned[0] $logs) -eq 3010) { Stop-SsmsForReboot $logs }
+if (@(Get-SsmsModernInstance | Where-Object Id -eq $owner.Id).Count) {
+    throw 'Owned SSMS instance remains after uninstall'
 }
-Assert-CatalogSigner -Path $installer -Publisher 'Microsoft Corporation'
-$code = Invoke-CatalogInstaller -Path $installer `
-    -Arguments "uninstall --installPath `"$target`" --quiet --wait --norestart --noWeb --noUpdateInstaller" -LogDirectory $logs
-if ($code -eq 0 -and @(Get-SsmsInstance | Where-Object { $_.installationPath -eq $target }).Count -ne 0) {
-    throw 'SSMS instance remains after uninstall'
-}
-# Keep approved cache, logs, shared runtimes, other instances and user data intact.
-exit $code
+Remove-Item -LiteralPath (Get-SsmsOwnershipPath $logs)
+exit 0

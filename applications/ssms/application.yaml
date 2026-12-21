@@ -6,7 +6,7 @@ application:
   description: SSMS 22 x64, en-US core editor offline layout
   osType: Windows
   architecture: x64
-  version: "22.13.7"
+  version: "22.13.8"
   productVersion: "22.13.2"
   installer:
     type: ssms-layout
@@ -19,6 +19,7 @@ application:
     install: install.ps1
     upgrade: upgrade.ps1
     layout: layout.ps1
+    instances: instances.ps1
     uninstall: uninstall.ps1
     detect: detect.ps1
   azure:

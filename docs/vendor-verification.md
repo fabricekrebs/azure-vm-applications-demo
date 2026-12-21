@@ -115,6 +115,8 @@ supported fixed bootstrapper and reapprove all hashes.
 Approve any changed core layout digest before merging. Catalog revision
 `22.13.7` is a **packaging revision** for vendor product version `22.13.2`;
 it retains the approved installer and layout digest and shortens the guest cache path.
+Revision `22.13.8` keeps those vendor inputs and adds verified replacement and
+authorized cleanup on install and update.
 
 ### SSMS 22 private Blob layout
 
@@ -144,18 +146,43 @@ The private Blob includes the entire selected layout. Fresh installation selects
 the same core editor as the builder. Installation calls its approved
 `vs_SSMS.exe` with `--quiet --wait --norestart --noWeb --noUpdateInstaller`,
 an explicit instance path, en-US, and local channel/catalog files. Updates use the
-`update` verb for that exact instance. No network package acquisition is allowed
-on the VM. Missing prerequisites or an installer self-update requirement produce
-a failure. The persistent channel points to the local approved cache.
+`update` verb for an authorized older instance on the same SSMS release channel.
+Otherwise setup installs side by side when the major version or channel differs.
+No network package acquisition is allowed on the VM. Missing prerequisites or an
+installer self-update requirement produce a failure.
 
-Detection uses signed `vswhere.exe`, product `Microsoft.VisualStudio.Product.SSMS`,
-the exact instance path, `isComplete` and `catalog.productDisplayVersion`. It does
-not compare SSMS's product version to the unrelated bootstrapper FileVersion or
-Visual Studio engine version. Uninstall uses the approved cached bootstrapper's
-documented `uninstall --installPath ...` verb and refuses another product version.
-Shared components, Visual Studio, other SSMS instances and user data remain.
+The guest inventories SSMS 21+ with signed `vswhere.exe` and older standalone
+Microsoft SSMS registrations in both HKLM uninstall views. It reads
+`installationVersion` for the installer build but compares
+`catalog.productDisplayVersion` for SSMS 21+ and the registered `DisplayVersion`
+for legacy SSMS. Gallery revisions are never compared. Before any cleanup, the
+replacement must be complete and have a Microsoft-signed `Common7\IDE\Ssms.exe`.
+A healthy SSMS at or above the approved target skips setup but still triggers
+cleanup. The guest verifies the retained instance again after cleanup.
 
-For both products, exit 0 succeeds; 3010/1641 mean reboot required; 1618 retries
-up to three times. Other failures/timeouts remain failures. No script forces a
-reboot or kills processes by name. Reboot-required success is logged and marked
-under ProgramData; an operator must reboot and run detection in a later extension.
+Cleanup uses signed Visual Studio Installer `setup.exe` for SSMS 21+, a
+Windows Installer-confirmed SSMS product for MSI, or a signed SSMS bundle
+registered with a supported quiet uninstall command. SQL Server, Visual Studio,
+shared runtimes and user settings are not cleanup targets.
+
+The guest records ownership only when it verifies an instance it just installed
+or upgraded. An instance already present, including one installed by revisions
+without ownership records, is unmanaged unless explicitly authorized. Review
+each `Unmanaged SSMS left unchanged` token (or the takeover token in a blocked
+in-place update) in the guest output or `ssms-maintenance.log`. To authorize
+takeover, an administrator on the VM sets `Takeover` under
+`HKLM\SOFTWARE\VmAppCatalog\SSMS` in the **64-bit registry view**, as
+`REG_MULTI_SZ` with one exact version-bound token per approved instance:
+
+```text
+modern|<vswhere instanceId>|<installationPath>|<product version with four fields>
+legacy|<Registry32 or Registry64>|<uninstall subkey>|<product version with four fields>
+```
+
+Use the tokens from the logs, not wildcards; remove the approvals after use.
+The standalone removal command does not consult the takeover list. It removes
+only the recorded SSMS instance at this package's exact product version.
+
+SSMS exit codes `3010` and `1641` halt maintenance until an operator reboots and
+reruns it. They do not report success to the gallery. No script forces a
+reboot or kills processes by name.

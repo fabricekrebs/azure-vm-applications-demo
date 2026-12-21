@@ -49,6 +49,7 @@
             "install": {"const": "install.ps1"},
             "upgrade": {"const": "upgrade.ps1"},
             "layout": {"const": "layout.ps1"},
+            "instances": {"const": "instances.ps1"},
             "uninstall": {"const": "uninstall.ps1"},
             "detect": {"const": "detect.ps1"}
           }
