@@ -1,10 +1,9 @@
 . (Join-Path $PSScriptRoot 'guest-common.ps1')
 $app = Get-CatalogPackage
-$target = Join-Path $env:ProgramFiles 'Microsoft SQL Server Management Studio 22\Release'
-$instances = @(Get-SsmsInstance | Where-Object {
-    $_.installationPath -eq $target -and $_.isComplete -and
-    $_.catalog.productDisplayVersion -eq $app.productVersion
-})
-if ($instances.Count -eq 1) { Write-Output "Detected SSMS $($app.productVersion)"; exit 0 }
-Write-Output 'Approved complete SSMS instance not detected'
+. (Join-Path $PSScriptRoot 'instances.ps1')
+$target = ConvertTo-SsmsVersion $app.productVersion
+$instance = Get-SsmsModernInstance | Where-Object { $_.Product -ge $target -and (Test-SsmsHealthy $_) } |
+    Sort-Object Product -Descending | Select-Object -First 1
+if ($instance) { Write-Output "Detected SSMS $($instance.Product) at $($instance.Path)"; exit 0 }
+Write-Output 'No healthy SSMS instance at or above the approved product version'
 exit 1
