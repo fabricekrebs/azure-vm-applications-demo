@@ -43,9 +43,10 @@ as a production baseline.
 | Gallery version | Vendor evidence | Verified MSI |
 | --- | --- | --- |
 | WinSCP `6.7.0` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7/WinSCP-6.7.msi/download) | ProductVersion `6.7`, ProductCode `{4AA55A86-5225-4762-B9E9-DB089914BAAE}`, valid Martin P&#345;ikryl signature. Vendor MSI is 32-bit and runs on x64 Windows. |
+| WinSCPHistorical `6.5.7` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.5.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.5.7/WinSCP-6.5.7.msi/download) | Verified 2026-12-21: ProductVersion `6.5.7`, ProductCode `{4773A17A-F643-4A1B-99FC-B47F3470C7EB}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Separate demo-only definition, excluded from `latest`; does not replace `WinSCP` or downgrade a newer installation. |
 | PuTTY `0.83.0` | [Official release](https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.83.html), [vendor SHA256 list](https://the.earth.li/~sgtatham/putty/0.83/sha256sums) | ProductVersion `0.83.0.0`, ProductCode `{ED41CD4E-33BB-400C-AB20-B09388DC83EF}`, valid Simon Tatham signature, x64 MSI. |
 
-Both hashes matched the vendor lists. The WinSCP archive can redirect to a
+All hashes matched the vendor lists. The WinSCP archives can redirect to a
 reviewed SourceForge mirror only for the same file path; the MSI must still
 match the pinned SHA256 and identity. Both packages use machine-wide silent MSI
 install/removal without automatic restart. They refuse to replace a newer

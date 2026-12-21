@@ -6,7 +6,7 @@ on:
     inputs:
       application:
         type: choice
-        options: [chrome, ssms, winscp, putty, all]
+        options: [chrome, ssms, winscp, winscp-legacy, putty, all]
         required: true
         description: Application to publish or safely resume from the selected main commit
 permissions:

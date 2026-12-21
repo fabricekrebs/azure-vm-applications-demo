@@ -53,7 +53,7 @@ def test_manual_publication_selects_requested_application_or_catalog(tmp_path):
     options = workflow["on"]["workflow_dispatch"]["inputs"]["application"]["options"]
     assert set(options) == catalog | {"all"}
     script = next(step["run"] for step in workflow["jobs"]["changes"]["steps"] if step.get("id") == "detect")
-    for selection in ("winscp", "putty", "all"):
+    for selection in ("winscp", "winscp-legacy", "putty", "all"):
         output = tmp_path / selection
         subprocess.run([sys.executable, "-c", script], cwd=ROOT, check=True,
                        env={**os.environ, "GITHUB_OUTPUT": str(output), "EVENT": "workflow_dispatch",
