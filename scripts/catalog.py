@@ -179,8 +179,15 @@ def validate_catalog(root: Path = ROOT, *, base: str | None = None,
             new = load_manifest(name, root, allow_placeholders=allow_placeholders)["application"]
             if (old["id"], old["azure"]["applicationName"]) != (new["id"], new["azure"]["applicationName"]):
                 raise CatalogError("Application identities cannot change in place")
-            changed = (release_fingerprint(name, root, base, version_check=True) !=
-                       release_fingerprint(name, root, version_check=True))
-            if changed and tuple(map(int, new["version"].split("."))) <= tuple(map(int, old["version"].split("."))):
+            fingerprint = release_fingerprint(name, root, version_check=True)
+            changed = release_fingerprint(name, root, base, version_check=True) != fingerprint
+            # One-time WinSCP upgrade-demo backfill; remove with the 6.7.2 release.
+            approved_backfill = (
+                (name, new["id"], new["azure"]["applicationName"], old["version"], new["version"])
+                == ("winscp", "winscp", "WinSCP", "6.7.1001", "6.5.7")
+                and fingerprint == "3a2441357356faea6442a961132116fea366155781e99f99b4a43b589ae4182b"
+            )
+            if (changed and not approved_backfill
+                    and tuple(map(int, new["version"].split("."))) <= tuple(map(int, old["version"].split(".")))):
                 raise CatalogError(f"{name}: changed release content requires an increasing gallery version")
     return manifests
