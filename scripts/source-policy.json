@@ -18,6 +18,12 @@
     "mirrorSuffix": ".dl.sourceforge.net",
     "signer": "Martin P\u0159ikryl"
   },
+  "winscp-legacy": {
+    "installerTypes": ["msi"],
+    "sources": [{"host": "downloads.sourceforge.net", "pathPrefix": "/project/winscp/WinSCP/6.5.7/"}],
+    "mirrorSuffix": ".dl.sourceforge.net",
+    "signer": "Martin P\u0159ikryl"
+  },
   "putty": {
     "installerTypes": ["msi"],
     "sources": [{"host": "the.earth.li", "pathPrefix": "/~sgtatham/putty/"}],
