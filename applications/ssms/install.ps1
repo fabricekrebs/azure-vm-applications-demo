@@ -46,7 +46,13 @@ $app = Get-CatalogPackage
 . (Join-Path $PSScriptRoot 'instances.ps1')
 . (Join-Path $PSScriptRoot 'layout.ps1')
 $logs = Get-CatalogDirectory -Application $app
-Assert-SsmsRebootCompleted $logs
-$code = Invoke-SsmsMaintenance $app $logs
+Write-SsmsMaintenanceLog $logs "Starting SSMS install/upgrade for gallery revision $($app.version)"
+try {
+    Assert-SsmsRebootCompleted $logs
+    $code = Invoke-SsmsMaintenance $app $logs
+} catch {
+    Write-SsmsMaintenanceLog $logs "SSMS maintenance failed: $($_.Exception.Message)"
+    throw
+}
 if ($code -eq 3010) { Stop-SsmsForReboot $logs }
 exit $code
