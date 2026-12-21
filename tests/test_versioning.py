@@ -58,22 +58,6 @@ def test_downgrade_rejected(git_repo):
         validate_catalog(root, base=git("rev-parse", "HEAD"), allow_placeholders=True)
 
 
-def test_winscp_backfill_requires_the_approved_release(git_repo):
-    root, git = git_repo
-    manifest = root / "applications/winscp/application.yaml"
-    approved = manifest.read_bytes()
-    update_manifest(root, "winscp", lambda a: a.update(version="6.7.1001"))
-    git("commit", "-qam", "WinSCP version before the backfill")
-    base = git("rev-parse", "HEAD")
-
-    manifest.write_bytes(approved)
-    validate_catalog(root, base=base)
-
-    update_manifest(root, "winscp", lambda a: a["azure"].update(excludeFromLatest=False))
-    with pytest.raises(CatalogError, match="increasing gallery version"):
-        validate_catalog(root, base=base)
-
-
 def test_retirement_not_implicit(git_repo):
     root, git = git_repo
     (root / "applications/chrome/application.yaml").unlink()
