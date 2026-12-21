@@ -20,7 +20,10 @@
   },
   "winscp-legacy": {
     "installerTypes": ["msi"],
-    "sources": [{"host": "downloads.sourceforge.net", "pathPrefix": "/project/winscp/WinSCP/6.5.7/"}],
+    "sources": [
+      {"host": "downloads.sourceforge.net", "pathPrefix": "/project/winscp/WinSCP/6.5.7/"},
+      {"host": "downloads.sourceforge.net", "pathPrefix": "/project/winscp/WinSCP/6.7.2/"}
+    ],
     "mirrorSuffix": ".dl.sourceforge.net",
     "signer": "Martin P\u0159ikryl"
   },
