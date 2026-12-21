@@ -89,14 +89,16 @@ def test_winscp_allows_reviewed_mirror_only_as_a_redirect(repo):
         approved_url("winscp", mirror, repo)
 
 
-@pytest.mark.parametrize("host, path", [
-    ("deac-fra.dl.sourceforge.net.example.invalid", "/project/winscp/WinSCP/6.7/WinSCP-6.7.msi"),
-    ("deac-fra.dl.sourceforge.net", "/project/winscp/WinSCP/6.7.2/WinSCP-6.7.2.msi"),
-])
-def test_winscp_rejects_redirects_to_other_files_or_hosts(repo, host, path):
+@pytest.mark.parametrize("change", ["host", "file"])
+def test_winscp_rejects_redirects_to_other_files_or_hosts(repo, change):
     source = load_manifest("winscp", repo)["application"]["installer"]["sourceUrl"]
+    mirror = source.replace("downloads.sourceforge.net", "deac-fra.dl.sourceforge.net")
+    if change == "host":
+        mirror = mirror.replace(".net/", ".net.example.invalid/")
+    else:
+        mirror = mirror.removesuffix(".msi") + "-other.msi"
     with pytest.raises(CatalogError, match="Unapproved"):
-        approved_url("winscp", f"https://{host}{path}?st=temporary", repo, redirected_from=source)
+        approved_url("winscp", mirror + "?st=temporary", repo, redirected_from=source)
 
 
 def test_selected_chrome_not_blocked_by_unrelated_ssms_draft(repo):

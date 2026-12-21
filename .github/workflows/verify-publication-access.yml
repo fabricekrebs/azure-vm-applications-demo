@@ -33,22 +33,3 @@ jobs:
           az storage blob list --subscription $env:SUBSCRIPTION --account-name $env:STORAGE_ACCOUNT --container-name $env:CONTAINER --auth-mode login --num-results 1 --only-show-errors --output none
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           'Publisher OIDC login, gallery read and authenticated staging list succeeded. No Azure resources were changed.' >> $env:GITHUB_STEP_SUMMARY
-      - name: Confirm the two WinSCP demo versions are unused
-        shell: pwsh
-        env:
-          AZURE_CORE_OUTPUT: json
-        run: |
-          $applications = az sig gallery-application list --subscription $env:SUBSCRIPTION --resource-group $env:RESOURCE_GROUP --gallery-name $env:GALLERY --only-show-errors --output json
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (($applications -join "`n" | ConvertFrom-Json).name -contains 'WinSCP') {
-            throw 'WinSCP already exists in the gallery; verify its state before proceeding.'
-          }
-          foreach ($version in '6.5.7', '6.7.2') {
-            foreach ($prefix in 'records', 'receipts') {
-              $blob = "$prefix/WinSCP/$version.json"
-              $exists = az storage blob exists --subscription $env:SUBSCRIPTION --account-name $env:STORAGE_ACCOUNT --container-name $env:CONTAINER --name $blob --auth-mode login --query exists --only-show-errors --output tsv
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              if ($exists -cne 'false') { throw "Cannot confirm absence of $blob." }
-            }
-          }
-          'WinSCP application absent; neither demo version has publication intent or a replication receipt.' >> $env:GITHUB_STEP_SUMMARY

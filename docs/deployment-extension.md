@@ -50,8 +50,8 @@ production rollout merely because publication completed.
 ## WinSCP upgrade demo
 
 On an isolated test VM with no newer WinSCP installation, assign the explicit
-`WinSCPHistorical/versions/6.5.7` version. Confirm WinSCP reports `6.5.7`, then
-edit that **same assignment** to use `WinSCPHistorical/versions/6.7.2`, keeping
+`WinSCP/versions/6.5.7` version. Confirm WinSCP reports `6.5.7`, then
+edit that **same assignment** to use `WinSCP/versions/6.7.2`, keeping
 other VM applications unchanged. Do not remove and re-add the application or
 assign both versions: that would not exercise the catalog's update action.
 Confirm that the guest reports `6.7.2` and that the `6.5.7` MSI registration is

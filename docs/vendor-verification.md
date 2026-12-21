@@ -35,7 +35,7 @@ settings are deliberately not changed; govern those separately if needed.
 On 2026-12-18, the last three stable releases in vendor order were
 [WinSCP `6.7.2`, `6.7.1`, `6.7`](https://winscp.net/eng/docs/history)
 and [PuTTY `0.85`, `0.84`, `0.83`](https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
-The original `WinSCP` and PuTTY definitions pin the third in each list. Both miss later security fixes:
+The original `WinSCP` release and the PuTTY definition pin the third in each list. Both miss later security fixes:
 use explicit gallery versions only in isolated test VMs, with no production
 credentials, data, or connections to untrusted hosts. Do not use these releases
 as a production baseline.
@@ -43,8 +43,8 @@ as a production baseline.
 | Gallery version | Vendor evidence | Verified MSI |
 | --- | --- | --- |
 | WinSCP `6.7.0` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7/WinSCP-6.7.msi/download) | ProductVersion `6.7`, ProductCode `{4AA55A86-5225-4762-B9E9-DB089914BAAE}`, valid Martin P&#345;ikryl signature. Vendor MSI is 32-bit and runs on x64 Windows. |
-| WinSCPHistorical `6.5.7` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.5.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.5.7/WinSCP-6.5.7.msi/download) | Verified 2026-12-21: ProductVersion `6.5.7`, ProductCode `{4773A17A-F643-4A1B-99FC-B47F3470C7EB}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Separate demo-only definition, excluded from `latest`; does not replace `WinSCP` or downgrade a newer installation. |
-| WinSCPHistorical `6.7.2` | [Vendor MSI and SHA256](https://winscp.net/download/WinSCP-6.7.2.msi/download), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2.msi/download) | Latest stable on 2026-12-21. ProductVersion `6.7.2`, ProductCode `{D2D6C472-AB89-4422-932A-8DE5BA9A488A}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Its MSI Upgrade table includes `6.5.7` under the same UpgradeCode. |
+| WinSCP `6.5.7` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.5.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.5.7/WinSCP-6.5.7.msi/download) | Verified 2026-12-21: ProductVersion `6.5.7`, ProductCode `{4773A17A-F643-4A1B-99FC-B47F3470C7EB}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Demo baseline, excluded from `latest`; does not downgrade a newer installation. |
+| WinSCP `6.7.2` | [Vendor MSI and SHA256](https://winscp.net/download/WinSCP-6.7.2.msi/download), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2.msi/download) | Latest stable on 2026-12-21. ProductVersion `6.7.2`, ProductCode `{D2D6C472-AB89-4422-932A-8DE5BA9A488A}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Its MSI Upgrade table includes `6.5.7` under the same UpgradeCode. |
 | PuTTY `0.83.0` | [Official release](https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.83.html), [vendor SHA256 list](https://the.earth.li/~sgtatham/putty/0.83/sha256sums) | ProductVersion `0.83.0.0`, ProductCode `{ED41CD4E-33BB-400C-AB20-B09388DC83EF}`, valid Simon Tatham signature, x64 MSI. |
 
 All hashes matched the vendor lists. The WinSCP archives can redirect to a
