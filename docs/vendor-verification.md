@@ -118,6 +118,8 @@ it retains the approved installer and layout digest and shortens the guest cache
 Revision `22.13.8` keeps those vendor inputs and adds verified replacement and
 authorized cleanup on install and update. Revision `22.13.9` also keeps those
 inputs and explicitly opts in to taking over older unmanaged SSMS instances.
+Revision `22.13.10` includes previews in discovery, records the actual bootstrapper
+exit code, and can recover missing ownership from a verified catalog channel.
 
 ### SSMS 22 private Blob layout
 
@@ -152,8 +154,11 @@ Otherwise setup installs side by side when the major version or channel differs.
 No network package acquisition is allowed on the VM. Missing prerequisites or an
 installer self-update requirement produce a failure.
 
-The guest inventories SSMS 21+ with signed `vswhere.exe` and older standalone
-Microsoft SSMS registrations in both HKLM uninstall views. It reads
+The guest inventories SSMS 21+ with signed `vswhere.exe -products
+Microsoft.VisualStudio.Product.SSMS -all -prerelease -format json -utf8` and older
+standalone Microsoft SSMS registrations in both HKLM uninstall views. It fails
+closed if an SSMS major version registered in HKLM is missing from `vswhere`.
+It reads
 `installationVersion` for the installer build but compares
 `catalog.productDisplayVersion` for SSMS 21+ and the registered `DisplayVersion`
 for legacy SSMS. Gallery revisions are never compared. Before any cleanup, the
@@ -188,7 +193,13 @@ legacy|<Registry32 or Registry64>|<uninstall subkey>|<product version with four 
 
 Use the tokens from the logs, not wildcards; remove the approvals after use.
 The standalone removal command does not consult the takeover list. It removes
-only the recorded SSMS instance at this package's exact product version.
+only the recorded SSMS instance at this package's exact product version. If the
+record is missing, it can recover ownership of a verified exact Release instance
+at a catalog path only when Visual Studio Installer still points to a protected
+catalog channel manifest whose digest matches the approved layout. A default
+path and matching version alone aren't proof. If an exact Release instance
+remains but ownership cannot be verified, removal reports a failure instead
+of claiming success.
 
 SSMS exit codes `3010` and `1641` halt maintenance until an operator reboots and
 reruns it. They do not report success to the gallery. No script forces a

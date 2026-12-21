@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -155,3 +157,93 @@ def test_ssms_modern_removal_waits_and_logs_actual_exit_code(repo, tmp_path):
     $log = Get-Content -LiteralPath (Join-Path $env:SSMS_TEST_DIRECTORY 'ssms-maintenance.log') -Raw
     if ($log -notlike '*Removal exit code 3010 for modern|old*') { throw 'Reboot exit code was not logged' }
     """, SSMS_TEST_DIRECTORY=str(tmp_path))
+
+
+def test_ssms_vswhere_inventory_uses_each_product_release(repo):
+    run_guest_test(repo, r"""
+    $instances = @(ConvertFrom-SsmsVswhereJson @'
+    [
+      {"productId":"Microsoft.VisualStudio.Product.SSMS","instanceId":"older","installationPath":"C:\\SSMS21 Preview","installationVersion":"21.6.10813.0","catalog":{"productDisplayVersion":"21.6.1"},"channelId":"SSMS.21.SSMS.Preview","isComplete":true},
+      {"productId":"Microsoft.VisualStudio.Product.SSMS","instanceId":"current","installationPath":"C:\\SSMS22","installationVersion":"22.13.12514.329","catalog":{"productDisplayVersion":"22.13.2"},"channelId":"SSMS.22.SSMS.Release","isComplete":true}
+    ]
+'@)
+    if ($instances.Count -ne 2 -or $instances[0].Product.ToString() -ne '21.6.1.0' -or
+        $instances[1].Product.ToString() -ne '22.13.2.0' -or $instances[1].Build.ToString() -ne '22.13.12514.329') {
+        throw 'SSMS inventory did not preserve both product versions separately from setup builds'
+    }
+    """)
+
+
+def test_ssms_bootstrapper_preserves_numeric_exit_codes(repo, tmp_path):
+    run_guest_test(repo, r"""
+    $logs = $env:SSMS_TEST_LOGS
+    if ((Invoke-SsmsBootstrapper $env:ComSpec '/d /c exit 3010' $logs) -ne 3010) {
+        throw 'Setup reboot result was lost'
+    }
+    try {
+        Invoke-SsmsBootstrapper $env:ComSpec '/d /c exit 1603' $logs
+        throw 'Expected setup to fail'
+    } catch {
+        if ($_.Exception.Message -notlike '*exit code 1603*') { throw }
+    }
+    $log = Get-Content -LiteralPath (Join-Path $logs 'ssms-maintenance.log') -Raw
+    if ($log -notlike '*Setup attempt 1 exit code 3010*' -or
+        $log -notlike '*Setup attempt 1 exit code 1603*') { throw 'Numeric installer outcomes were not logged' }
+    """, SSMS_TEST_LOGS=str(tmp_path))
+
+
+@pytest.mark.parametrize("scenario", ["owned", "recover", "unmanaged", "old-remains"])
+def test_ssms_assignment_removal_is_limited_to_owned_target(repo, tmp_path, scenario):
+    root = tmp_path / "VmAppCatalog"
+    logs = root / "sql-server-management-studio" / "22.13.10"
+    logs.mkdir(parents=True)
+    manifest = root / "s" / "22.13.7" / "l" / "ChannelManifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_bytes(b"synthetic approved channel")
+    (repo / "applications" / "ssms" / "package-manifest.json").write_text(json.dumps({
+        "externalLayout": {"files": {"ChannelManifest.json": hashlib.sha256(manifest.read_bytes()).hexdigest()}}
+    }))
+    run_guest_test(repo, r"""
+    $logs = $env:SSMS_TEST_LOGS
+    $mode = $env:SSMS_TEST_SCENARIO
+    $path = @(Get-SsmsCatalogPaths)[0]
+    $channel = if ($mode -eq 'unmanaged') { 'https://aka.ms/ssms/22/release/channel' }
+        else { ([uri]$env:SSMS_TEST_CHANNEL).AbsoluteUri }
+    $target = [pscustomobject]@{
+        Kind='Modern'; Id='modern|catalog'; Product=(ConvertTo-SsmsVersion '22.13.2')
+        Path=$path; Channel=$script:SsmsReleaseChannel; ChannelUri=$channel
+    }
+    $other = [pscustomobject]@{
+        Kind='Modern'; Id='modern|external'; Product=(ConvertTo-SsmsVersion '21.6.1')
+        Path='C:\External SSMS'; Channel='SSMS.21.SSMS.Release'
+    }
+    $script:state = @($target, $other)
+    $script:removals = @()
+    function Get-SsmsModernInstance { $script:state }
+    function Test-SsmsHealthy($instance) { return $true }
+    function Invoke-SsmsRemoval($instance, $directory) {
+        $script:removals += $instance.Id
+        if ($mode -ne 'old-remains') { $script:state = @($script:state | Where-Object Id -ne $instance.Id) }
+        return 0
+    }
+    if ($mode -eq 'owned') { Set-SsmsOwner $logs $target }
+    $expectedError = @{unmanaged='ownership could not be verified'; 'old-remains'='remains after uninstall'}
+    try {
+        $code = Invoke-SsmsPackageRemoval ([pscustomobject]@{productVersion='22.13.2';takeoverUnmanagedOlder=$true}) $logs
+        if ($expectedError.ContainsKey($mode) -or $code -ne 0) { throw 'Unexpected removal success' }
+    } catch {
+        if (-not $expectedError.ContainsKey($mode) -or $_.Exception.Message -notlike "*$($expectedError[$mode])*") {
+            throw
+        }
+    }
+    if ($script:state.Id -notcontains $other.Id) { throw 'Uninstall removed external SSMS 21' }
+    if ($mode -eq 'unmanaged') {
+        if ($script:removals.Count -ne 0 -or $script:state.Id -notcontains $target.Id) { throw 'Unowned target removed' }
+    } elseif ($script:removals.Count -ne 1 -or $script:removals[0] -ne $target.Id) {
+        throw 'Wrong SSMS target removed'
+    }
+    if ($mode -in @('owned', 'recover') -and (
+        $script:state.Id -contains $target.Id -or (Test-Path -LiteralPath (Get-SsmsOwnershipPath $logs)))) {
+        throw 'Removed instance or its ownership record still exists'
+    }
+    """, SSMS_TEST_LOGS=str(logs), SSMS_TEST_CHANNEL=str(manifest), SSMS_TEST_SCENARIO=scenario)

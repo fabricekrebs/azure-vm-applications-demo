@@ -35,7 +35,7 @@ function Invoke-SsmsSetup {
     try {
         $env:TEMP = $Logs
         $env:TMP = $Logs
-        return Invoke-CatalogInstaller -Path $installer -Arguments $arguments -LogDirectory $Logs
+        return Invoke-SsmsBootstrapper -Path $installer -Arguments $arguments -Logs $Logs
     } finally {
         $env:TEMP = $oldTemp
         $env:TMP = $oldTmp
