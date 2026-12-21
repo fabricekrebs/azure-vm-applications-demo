@@ -139,6 +139,7 @@ network/audit policy for repeatable use.
 az provider register --namespace Microsoft.Compute --wait
 az provider register --namespace Microsoft.Storage --wait
 az provider register --namespace Microsoft.ManagedIdentity --wait
+az provider register --namespace Microsoft.OperationalInsights --wait
 if (-not (Test-Path infrastructure\terraform.tfvars)) {
     Copy-Item infrastructure\terraform.tfvars.example infrastructure\terraform.tfvars
 }
@@ -164,8 +165,10 @@ $outputs = terraform -chdir=infrastructure output -json github_variables | Conve
 ```
 
 Using an existing group: set `create_resource_group=false` and its name. The stack
-still creates a **dedicated** gallery/storage/identities within it. Never point it
-at an existing shared gallery. Local state without a backend is acceptable only
+still creates a **dedicated** gallery, storage, identities, and Log Analytics
+workspace within it. Never point it at an existing shared gallery or workspace.
+For separate monitoring configuration, use the `log_analytics_workspace_id`
+Terraform output. Local state without a backend is acceptable only
 for isolated initial development; migrate with `terraform init -migrate-state`
 after a separate state-store bootstrap.
 

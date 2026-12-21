@@ -71,6 +71,15 @@ resource "azurerm_storage_container" "layouts" {
   metadata              = { demo_catalog = var.gallery_name }
 }
 
+resource "azurerm_log_analytics_workspace" "demo" {
+  name                = var.log_analytics_workspace_name
+  resource_group_name = local.resource_group_name
+  location            = var.location
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  tags                = local.tags
+}
+
 resource "azurerm_user_assigned_identity" "ingestion" {
   name                = "${var.gallery_name}-ingestion"
   resource_group_name = local.resource_group_name

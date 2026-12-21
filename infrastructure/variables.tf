@@ -42,6 +42,12 @@ variable "container_name" {
   default = "vm-app-packages"
 }
 
+variable "log_analytics_workspace_name" {
+  type        = string
+  default     = "law-vmapp-dev-swc-001-demo"
+  description = "Name of the dedicated Log Analytics workspace."
+}
+
 variable "environment" {
   type    = string
   default = "demo"

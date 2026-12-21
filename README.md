@@ -104,6 +104,7 @@ az account set --subscription YOUR_SUBSCRIPTION_ID
 az provider register --namespace Microsoft.Compute --wait
 az provider register --namespace Microsoft.Storage --wait
 az provider register --namespace Microsoft.ManagedIdentity --wait
+az provider register --namespace Microsoft.OperationalInsights --wait
 terraform -chdir=infrastructure init -reconfigure
 terraform -chdir=infrastructure plan -out=demo.tfplan
 # Review the plan before this explicit authorization:
@@ -114,6 +115,10 @@ terraform -chdir=infrastructure output -json github_variables
 The demo defaults to a new `rg-vmapp-dev-swc-001-demo` resource group in Sweden
 Central (`swedencentral`), which is also the replica region in both manifests.
 Set the subscription in your ignored `terraform.tfvars`.
+
+The foundation includes `law-vmapp-dev-swc-001-demo`, a dedicated Log Analytics
+workspace with pay-as-you-go ingestion and 30-day retention. It does not collect
+VM or gallery logs by itself; data collection is configured separately.
 
 There is **no** automatic apply on application merges. Local state is for isolated
 development only. Remote state and workflow OIDC bootstrap are detailed in
