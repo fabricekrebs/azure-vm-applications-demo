@@ -20,11 +20,14 @@ def run_guest_test(repo, script, **settings):
 
 @pytest.mark.parametrize(
     "scenario", ["setup-failed", "replacement-unhealthy", "current", "newer",
-                 "old-remains", "reboot", "discovery-failed", "upgrade-in-place"]
+                 "old-remains", "reboot", "discovery-failed", "upgrade-in-place",
+                 "forced-current", "forced-setup-failed", "forced-old-remains"]
 )
 def test_ssms_replacement_and_cleanup(repo, scenario):
     script = r"""
-    $mode = $env:SSMS_TEST_SCENARIO
+    $scenario = $env:SSMS_TEST_SCENARIO
+    $force = $scenario.StartsWith('forced-')
+    $mode = $scenario -replace '^forced-'
     function Modern($id, $product, $path, $channel) {
         [pscustomobject]@{
             Kind='Modern'; Id=$id; Product=(ConvertTo-SsmsVersion $product); Path=$path; Channel=$channel
@@ -53,7 +56,10 @@ def test_ssms_replacement_and_cleanup(repo, scenario):
         $script:state
     }
     function Get-SsmsOwner {}
-    function Get-SsmsTakeover { "$($old.Id)|$($old.Product)"; "$($oldModern.Id)|$($oldModern.Product)" }
+    function Get-SsmsTakeover {
+        if ($force) { throw 'Catalog takeover must not depend on guest registry approval' }
+        "$($old.Id)|$($old.Product)"; "$($oldModern.Id)|$($oldModern.Product)"
+    }
     function Set-SsmsOwner($logs, $instance) {}
     function Write-SsmsMaintenanceLog($logs, $message) {}
     function Test-SsmsHealthy($instance) {
@@ -84,7 +90,9 @@ def test_ssms_replacement_and_cleanup(repo, scenario):
     }
     $code = $null
     try {
-        $code = Invoke-SsmsMaintenance ([pscustomobject]@{productVersion='22.13.2';version='22.13.8'}) 'C:\Unused'
+        $app = [pscustomobject]@{productVersion='22.13.2';version='22.13.9'}
+        if ($force) { $app | Add-Member -NotePropertyName takeoverUnmanagedOlder -NotePropertyValue $true }
+        $code = Invoke-SsmsMaintenance $app 'C:\Unused'
         if ($expectedFailure.ContainsKey($mode)) { throw 'Expected maintenance failure' }
     } catch {
         if (-not $expectedFailure.ContainsKey($mode) -or
@@ -93,7 +101,7 @@ def test_ssms_replacement_and_cleanup(repo, scenario):
     $expectedCalls = if ($mode -in @('setup-failed', 'replacement-unhealthy', 'upgrade-in-place')) { 1 } else { 0 }
     if ($script:setupCalls -ne $expectedCalls) { throw 'Unexpected setup count' }
     $expectedRemovals = switch ($mode) {
-        { $_ -in @('current', 'newer') } { $old.Id; $oldModern.Id }
+        { $_ -in @('current', 'newer') } { $old.Id; if ($force) { $unapproved.Id }; $oldModern.Id }
         { $_ -in @('old-remains', 'reboot', 'upgrade-in-place') } { $old.Id }
     }
     if (($script:removals -join ',') -ne ($expectedRemovals -join ',')) { throw 'Unexpected removal list' }
@@ -101,7 +109,11 @@ def test_ssms_replacement_and_cleanup(repo, scenario):
         $expectedCode = if ($mode -eq 'reboot') { 3010 } else { 0 }
         if ($code -ne $expectedCode) { throw 'Unexpected maintenance exit code' }
     }
-    if ($script:state.Id -notcontains $unapproved.Id) { throw 'Unmanaged SSMS was removed' }
+    if (($script:state.Id -notcontains $unapproved.Id) -ne ($force -and $mode -eq 'current')) {
+        throw 'Unexpected unmanaged SSMS state'
+    }
+    if ($mode -eq 'current' -and ($script:state.Id -notcontains 'modern|current' -or
+        $script:state.Id -notcontains 'modern|newer')) { throw 'Current or newer SSMS was removed' }
     if ($mode -in @('setup-failed', 'replacement-unhealthy') -and
         ($script:state.Id -notcontains $old.Id -or $script:state.Id -notcontains $oldModern.Id)) {
         throw 'Failed replacement removed older SSMS'

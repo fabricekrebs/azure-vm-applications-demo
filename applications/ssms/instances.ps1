@@ -159,8 +159,9 @@ function Get-SsmsTakeover {
 }
 
 function Test-SsmsAuthorized {
-    param($Instance, $Owner, [string[]]$Takeover)
-    return (($Owner -and $Owner.Id -eq $Instance.Id -and $Owner.Product -eq $Instance.Product.ToString()) -or
+    param($Instance, $Owner, [string[]]$Takeover, [bool]$AllowUnmanaged = $false)
+    return ($AllowUnmanaged -or
+        ($Owner -and $Owner.Id -eq $Instance.Id -and $Owner.Product -eq $Instance.Product.ToString()) -or
         $Takeover -contains "$($Instance.Id)|$($Instance.Product)")
 }
 
@@ -260,9 +261,15 @@ function Assert-SsmsRetained {
 function Invoke-SsmsMaintenance {
     param($Application, [string]$Logs)
     $target = ConvertTo-SsmsVersion $Application.productVersion
+    $policy = $Application.PSObject.Properties['takeoverUnmanagedOlder']
+    if ($policy -and $policy.Value -isnot [bool]) { throw 'Invalid SSMS takeoverUnmanagedOlder policy' }
+    $allowUnmanaged = $policy -and $policy.Value
     $owner = Get-SsmsOwner $Logs
-    $takeover = @(Get-SsmsTakeover)
+    $takeover = @()
+    if (-not $allowUnmanaged) { $takeover = @(Get-SsmsTakeover) }
+    Write-SsmsMaintenanceLog $Logs "Inventorying SSMS; target $target; catalog takeover of older unmanaged instances: $allowUnmanaged"
     $inventory = @(Get-SsmsInventory)
+    Write-SsmsMaintenanceLog $Logs "Discovered $($inventory.Count) SSMS instance(s)"
     $retained = $inventory | Where-Object { $_.Product -ge $target -and (Test-SsmsHealthy $_) } |
         Sort-Object Product -Descending | Select-Object -First 1
     if (-not $retained) {
@@ -273,7 +280,7 @@ function Invoke-SsmsMaintenance {
         if ($update) {
             $candidate = $compatible[0]
             if ($candidate.Product -ge $target) { throw 'An unhealthy target or newer SSMS release cannot be replaced by this package' }
-            if (-not (Test-SsmsAuthorized $candidate $owner $takeover)) {
+            if (-not (Test-SsmsAuthorized $candidate $owner $takeover $allowUnmanaged)) {
                 throw "In-place SSMS upgrade needs takeover authorization: $($candidate.Id)|$($candidate.Product)"
             }
             $path = $candidate.Path
@@ -303,7 +310,7 @@ function Invoke-SsmsMaintenance {
 
     Write-SsmsMaintenanceLog $Logs "Retaining $($retained.Id) ($($retained.Product))"
     foreach ($old in @($inventory | Where-Object Product -lt $target)) {
-        if (-not (Test-SsmsAuthorized $old $owner $takeover)) {
+        if (-not (Test-SsmsAuthorized $old $owner $takeover $allowUnmanaged)) {
             Write-SsmsMaintenanceLog $Logs "Unmanaged SSMS left unchanged: $($old.Id)|$($old.Product)"
             continue
         }
@@ -322,7 +329,9 @@ function Invoke-SsmsMaintenance {
     }
     $inventory = @(Get-SsmsInventory)
     Assert-SsmsRetained $inventory $retained
-    if (@($inventory | Where-Object { $_.Product -lt $target -and (Test-SsmsAuthorized $_ $owner $takeover) }).Count) {
+    if (@($inventory | Where-Object {
+        $_.Product -lt $target -and (Test-SsmsAuthorized $_ $owner $takeover $allowUnmanaged)
+    }).Count) {
         throw 'Authorized older SSMS remains after cleanup'
     }
     return 0

@@ -116,7 +116,8 @@ Approve any changed core layout digest before merging. Catalog revision
 `22.13.7` is a **packaging revision** for vendor product version `22.13.2`;
 it retains the approved installer and layout digest and shortens the guest cache path.
 Revision `22.13.8` keeps those vendor inputs and adds verified replacement and
-authorized cleanup on install and update.
+authorized cleanup on install and update. Revision `22.13.9` also keeps those
+inputs and explicitly opts in to taking over older unmanaged SSMS instances.
 
 ### SSMS 22 private Blob layout
 
@@ -166,11 +167,17 @@ registered with a supported quiet uninstall command. SQL Server, Visual Studio,
 shared runtimes and user settings are not cleanup targets.
 
 The guest records ownership only when it verifies an instance it just installed
-or upgraded. An instance already present, including one installed by revisions
-without ownership records, is unmanaged unless explicitly authorized. Review
-each `Unmanaged SSMS left unchanged` token (or the takeover token in a blocked
-in-place update) in the guest output or `ssms-maintenance.log`. To authorize
-takeover, an administrator on the VM sets `Takeover` under
+or upgraded. The reviewed `takeoverUnmanagedOlder: true` setting in `22.13.9`
+authorizes maintenance of **all identified SSMS instances below the approved
+product version**, including installations made outside the catalog. No
+per-instance registry approval is needed for this revision. It does not permit
+removing same-version or newer instances, bypassing signature checks, or using
+unsupported removal methods.
+
+When the setting is absent or false, unmanaged instances still require exact
+guest approval. Review each `Unmanaged SSMS left unchanged` token (or the
+takeover token in a blocked in-place update) in the guest output or
+`ssms-maintenance.log`. An administrator on the VM can set `Takeover` under
 `HKLM\SOFTWARE\VmAppCatalog\SSMS` in the **64-bit registry view**, as
 `REG_MULTI_SZ` with one exact version-bound token per approved instance:
 
