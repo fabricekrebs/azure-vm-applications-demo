@@ -51,3 +51,8 @@ output "layout_container_id" {
   description = "Scope for the Storage Blob Data Reader assignment on each authorized VM identity."
   value       = azurerm_storage_container.layouts.id
 }
+
+output "log_analytics_workspace_id" {
+  description = "Azure resource ID of the dedicated Log Analytics workspace."
+  value       = azurerm_log_analytics_workspace.demo.id
+}

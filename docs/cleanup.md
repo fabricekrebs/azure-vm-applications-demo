@@ -67,7 +67,7 @@ container expiry that removes records or packages still being ingested.
 3. Inventory all versions and VM/VMSS references. Retire only approved versions
    using the script above. Delete the now-empty owned application definitions
    explicitly with an authorized Azure operator.
-4. Review the dedicated gallery and storage ownership. If either is shared, stop:
+4. Review the dedicated gallery, storage, and Log Analytics workspace ownership. If any is shared, stop:
    this demo must not destroy shared resources.
 5. Deliberately remove `prevent_destroy` from the gallery's Terraform lifecycle
    in a reviewed teardown change; this is never part of a routine deployment.
@@ -75,12 +75,13 @@ container expiry that removes records or packages still being ingested.
 
 ```powershell
 terraform -chdir=infrastructure plan -destroy -out=destroy.tfplan
-# Review EVERY resource, especially the resource group, gallery and storage.
+# Review EVERY resource, especially the resource group, gallery, storage and Log Analytics workspace.
 terraform -chdir=infrastructure apply destroy.tfplan
 ```
 
 For an existing group (`create_resource_group=false`), Terraform does not own/delete
 the group itself. The separate backend and provisioning identity are outside the
 demo lifecycle and remain until explicitly retired by their owners. Destroying
-the staging account also destroys its records; export them first. GitHub history
+the staging account also destroys its records; export them first. Export any
+required logs before destroying the Log Analytics workspace. GitHub history
 and workflow evidence are not deleted by any cleanup code.
