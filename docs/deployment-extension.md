@@ -46,3 +46,13 @@ Chrome policies and SSMS maintenance need separate lifecycle decisions. Publishe
 gallery versions are not full-VM rollback snapshots; uninstalling or downgrading
 software can affect user data and shared dependencies. Do not enable unattended
 production rollout merely because publication completed.
+
+## WinSCP upgrade demo
+
+On an isolated test VM with no newer WinSCP installation, assign the explicit
+`WinSCPHistorical/versions/6.5.7` version. Confirm WinSCP reports `6.5.7`, then
+edit that **same assignment** to use `WinSCPHistorical/versions/6.7.2`, keeping
+other VM applications unchanged. Do not remove and re-add the application or
+assign both versions: that would not exercise the catalog's update action.
+Confirm that the guest reports `6.7.2` and that the `6.5.7` MSI registration is
+gone. The older version is demo-only and excluded from `latest`.

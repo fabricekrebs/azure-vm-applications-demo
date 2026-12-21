@@ -1,19 +1,19 @@
 schemaVersion: "1.0"
 application:
   id: winscp-legacy
-  displayName: WinSCP 6.5.7 (historical demo)
+  displayName: WinSCP 6.7.2 (upgrade demo)
   publisher: "Martin P\u0159ikryl"
-  description: Historical demo only; signed 32-bit MSI for x64 Windows. Missing newer security fixes.
+  description: Upgrade demo; signed 32-bit MSI for x64 Windows.
   osType: Windows
   architecture: x64
-  version: "6.5.7"
-  productVersion: "6.5.7"
+  version: "6.7.2"
+  productVersion: "6.7.2"
   installer:
     type: msi
-    sourceUrl: https://downloads.sourceforge.net/project/winscp/WinSCP/6.5.7/WinSCP-6.5.7.msi
-    sha256: d04b962c8f1c00d93f1e609e644b7a65f272843987c6206d339250d1defdcfb1
-    fileName: WinSCP-6.5.7.msi
-    productCode: "{4773A17A-F643-4A1B-99FC-B47F3470C7EB}"
+    sourceUrl: https://downloads.sourceforge.net/project/winscp/WinSCP/6.7.2/WinSCP-6.7.2.msi
+    sha256: 00c8596276af5428bd0a79205b522ab760987ad7b38bd01bc0f7fe5143471c2e
+    fileName: WinSCP-6.7.2.msi
+    productCode: "{D2D6C472-AB89-4422-932A-8DE5BA9A488A}"
   commands:
     install: install.ps1
     upgrade: upgrade.ps1
@@ -22,7 +22,7 @@ application:
   azure:
     applicationName: WinSCPHistorical
     targetRegions: [swedencentral]
-    excludeFromLatest: true
+    excludeFromLatest: false
   metadata:
     owner: Infrastructure Team
     environment: demo
