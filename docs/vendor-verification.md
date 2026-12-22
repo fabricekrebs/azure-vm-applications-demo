@@ -30,13 +30,13 @@ enumeration (which can trigger repair), no blind DisplayName wildcard uninstall,
 and no removal of a subsequently updated unrelated version. Chrome auto-update
 settings are deliberately not changed; govern those separately if needed.
 
-## WinSCP and PuTTY historical demo releases
+## WinSCP and PuTTY releases
 
 On 2026-12-18, the last three stable releases in vendor order were
 [WinSCP `6.7.2`, `6.7.1`, `6.7`](https://winscp.net/eng/docs/history)
 and [PuTTY `0.85`, `0.84`, `0.83`](https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
-The original `WinSCP` release and the PuTTY definition pin the third in each list. Both miss later security fixes:
-use explicit gallery versions only in isolated test VMs, with no production
+The original WinSCP and PuTTY releases pinned the third in each list. Those older
+releases miss later security fixes: use them only in isolated test VMs, with no production
 credentials, data, or connections to untrusted hosts. Do not use these releases
 as a production baseline.
 
@@ -46,6 +46,7 @@ as a production baseline.
 | WinSCP `6.5.7` | [Vendor release notes and SHA256](https://winscp.net/download/WinSCP-6.5.7-ReadMe.txt), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.5.7/WinSCP-6.5.7.msi/download) | Verified 2026-12-21: ProductVersion `6.5.7`, ProductCode `{4773A17A-F643-4A1B-99FC-B47F3470C7EB}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Demo baseline, excluded from `latest`; does not downgrade a newer installation. |
 | WinSCP `6.7.2` | [Vendor MSI and SHA256](https://winscp.net/download/WinSCP-6.7.2.msi/download), [official SourceForge file](https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2.msi/download) | Latest stable on 2026-12-21. ProductVersion `6.7.2`, ProductCode `{D2D6C472-AB89-4422-932A-8DE5BA9A488A}`, valid Martin P&#345;ikryl signature, 32-bit MSI. Its MSI Upgrade table includes `6.5.7` under the same UpgradeCode. |
 | PuTTY `0.83.0` | [Official release](https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.83.html), [vendor SHA256 list](https://the.earth.li/~sgtatham/putty/0.83/sha256sums) | ProductVersion `0.83.0.0`, ProductCode `{ED41CD4E-33BB-400C-AB20-B09388DC83EF}`, valid Simon Tatham signature, x64 MSI. |
+| PuTTY `0.85.0` | [Official release](https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.85.html), [vendor SHA256 list](https://the.earth.li/~sgtatham/putty/0.85/sha256sums) | Verified 2026-12-22: ProductVersion `0.85.0.0`, ProductCode `{3B0346D3-155D-43E5-9561-B9BE51CF2EB6}`, valid Simon Tatham signature, x64 MSI. UpgradeCode matches the catalog's PuTTY installer script. |
 
 All hashes matched the vendor lists. The WinSCP archives can redirect to a
 reviewed SourceForge mirror only for the same file path; the MSI must still
